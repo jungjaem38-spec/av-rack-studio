@@ -198,3 +198,17 @@ button{touch-action:manipulation}
 #otherTools a{padding:7px 12px;border-radius:20px;text-decoration:none;color:#455774;background:#ffffffc9}
 #otherTools a:hover,#otherTools [aria-current]{background:#2b65db;color:white}
 @media(max-width:600px){#otherTools{font-size:13px;gap:3px}#otherTools a{padding:6px 9px}}
+
+#libraryRows{display:grid;gap:7px;margin-top:10px;max-height:48vh;overflow:auto}
+.libraryRow{display:flex;gap:6px;align-items:center}
+.libraryLoad{flex:1;min-width:0;text-align:left;justify-content:flex-start;height:auto;min-height:58px;padding:8px;white-space:normal}
+.libraryLoad span{min-width:0;overflow-wrap:anywhere}
+.libraryLoad strong,.libraryLoad small{display:block;letter-spacing:0}
+.libraryLoad small{font-size:11px;color:var(--muted);margin-top:4px}
+.libraryLoad img{width:58px;height:30px;object-fit:contain;border-radius:4px;background:#263446}
+.libraryRow>button:last-child{padding:0 9px}
+#libraryStatus{font-size:12px;line-height:1.5;margin:8px 0;color:#51637d}
+#saveLibrary{margin:0 0 10px}
+#view.rotate.panning{cursor:grab}
+
+#editor .tabs button{font-size:clamp(11px,3.4vw,14px);min-width:0}

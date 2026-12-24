@@ -1,3 +1,4 @@
+import {templates, templateKey, compareTemplates, validateTemplate} from './library.js'
 import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
 import {draw} from './view.js'
@@ -6,7 +7,7 @@ const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>
 const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 0 0 1-1 1H4zM3 11h18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',settings:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',plus:'M12 4v16M4 12h16',front:'M5 3h14v18H5zM5 9h14M5 15h14',cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',measure:'M3 6v12M21 6v12M3 12h18M8 9v3M16 9v3'}
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${icons[b.dataset.icon]}"/></svg>`))
 $('open').setAttribute('aria-label','구성 불러오기')
-let r=example(),angle=0,iso=false,dims=true,toastTimer,frame
+let r=example(),angle=0,pitch=0,iso=false,dims=true,toastTimer,frame
 const key='av-rack-studio-v1:'+new URL('./',import.meta.url).pathname
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&!check(saved))r=saved}catch{}
 function toast(msg){txt('toast',msg);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
@@ -17,10 +18,10 @@ function commit(next){
  try{localStorage.setItem(key,JSON.stringify(r));txt('status','이 브라우저에 자동 저장되었습니다.')}catch{txt('status','자동 저장 공간이 부족합니다. 구성 저장으로 파일을 받으세요.')}
  render();return true
 }
-const redraw=()=>draw($('view'),r,angle,dims)
+const redraw=()=>draw($('view'),r,angle,dims,pitch)
 const zoom=mountZoom($,{
  is3d:()=>iso,
- rotate:delta=>{cancelAnimationFrame(frame);angle+=delta;redraw()},
+ rotate:(dx,dy)=>{cancelAnimationFrame(frame);angle=(angle+dx)%360;pitch=Math.max(-90,Math.min(90,pitch+dy));redraw()},
  pick:index=>edit(index)
 })
 new ResizeObserver(()=>{redraw();zoom.resize()}).observe($('view'))
@@ -100,7 +101,7 @@ fields.forEach(id=>$(id).onchange=()=>{
  commit(next)
 })
 $('person').onchange=e=>commit({...r,person:e.target.checked})
-$('range').oninput=()=>{$('stature').value=val('range');draw($('view'),{...r,stature:val('range')},angle,dims)}
+$('range').oninput=()=>{$('stature').value=val('range');draw($('view'),{...r,stature:val('range')},angle,dims,pitch)}
 $('range').onchange=()=>commit({...r,stature:val('range')})
 function tab(list){
  $('spec').hidden=list;$('inventory').hidden=!list
@@ -166,29 +167,29 @@ function mode(value){
  zoom.reset()
  iso=value
  $('view').classList.toggle('rotate',iso);$('front').classList.toggle('on',!iso);$('iso').classList.toggle('on',iso)
- const from=angle%360,to=value?32:0,t0=performance.now()
+ const from=angle%360,to=value?32:0,fromPitch=pitch,toPitch=value?15:0,t0=performance.now()
  cancelAnimationFrame(frame)
  function tick(now){
  const f=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(now-t0)/340)
- angle=to+(from-to)*(1-f)**3;redraw()
+ angle=to+(from-to)*(1-f)**3;pitch=toPitch+(fromPitch-toPitch)*(1-f)**3;redraw()
  if(f<1)frame=requestAnimationFrame(tick)
  }
  frame=requestAnimationFrame(tick);render()
 }
 $('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').onclick=()=>mode(iso)
 $('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
-let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0
+let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,deviceType='',libraryRequest=0
 const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
 const extras=equipment($,verify,toast)
 function method(use){
- cancel();cad=use;$('photos').hidden=cad
+ cancel();cad=use;libraryMode=false;libraryRequest++;$('deviceLibrary').hidden=true;$('editorFields').hidden=false;$('libraryTab').classList.remove('on');$('photos').hidden=cad
  $('manual').classList.toggle('on',!cad);$('cad').classList.toggle('on',cad);$('importer').hidden=!cad
  $('drawing').hidden=!cad||!pic
  $('file').value='';txt('cadinfo',pic?'저장한 전면도입니다. 새 도면을 선택하면 교체됩니다.':'전면도 한 개가 있는 DWG를 선택하세요. 최대 15MB까지 이 기기에서만 처리합니다.')
  $('scale').disabled=!geom;verify()
 }
 function edit(i){
- editing=i;const e=r.items[i];pic=e?.pic;geom=null
+ editing=i;const e=r.items[i];pic=e?.pic;geom=null;deviceType=e?.type||'';$('libraryStatus').textContent='';$('librarySearch').value=''
  txt('title',e?'장비 수정':'장비 추가');txt('commit',e?'변경 적용':'랙에 배치');$('del').hidden=!e
  const values={name:'',model:'',maker:'',ew:e?.w??482.6,eh:e?.h??44,ed:e?.d??Math.min(300,r.inner),eu:e?.u??1,start:e?.start??(stats(r).first||1)}
  for(const id in values)$(id).value=e?.[id]??values[id]
@@ -198,15 +199,69 @@ function edit(i){
 }
 $('add').onclick=()=>edit(-1)
 $('close').onclick=()=>$('editor').close()
-$('editor').onclose=()=>{cancel();extras.end()}
+$('editor').onclose=()=>{libraryRequest++;cancel();extras.end()}
 $('manual').onclick=()=>method(false);$('cad').onclick=()=>method(true)
 $('del').onclick=()=>{if(confirm('이 장비를 랙에서 뺄까요?')){commit({...r,items:r.items.filter((_,i)=>i!==editing)});$('editor').close()}}
-function proposal(){
- const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:val('eu'),d:val('ed'),start:val('start'),type:r.items[editing]?.type||''}
+function template(){
+ const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:val('eu'),d:val('ed'),type:deviceType}
  if(cad&&pic)e.pic=pic
  Object.assign(e,extras.values(cad))
+ return e
+}
+function proposal(){
+ const e={...template(),start:val('start')}
  const items=r.items.slice();items[editing<0?items.length:editing]=e
  return {...r,items}
+}
+async function showLibrary(){
+ libraryMode=true;cancel();const token=++libraryRequest
+ $('editorFields').hidden=true;$('deviceLibrary').hidden=false
+ $('manual').classList.remove('on');$('cad').classList.remove('on');$('libraryTab').classList.add('on')
+ txt('libraryRows','라이브러리를 불러오는 중…')
+ try{
+  const entries=await templates('all')
+  if(token!==libraryRequest||!libraryMode)return
+  const q=$('librarySearch').value.trim().normalize('NFKC').toLowerCase()
+  const list=entries.filter(({device:e})=>[e.name,e.maker,e.model].join(' ').normalize('NFKC').toLowerCase().includes(q)).sort((a,b)=>compareTemplates(a.device,b.device))
+  $('libraryRows').replaceChildren()
+  if(!list.length){txt('libraryRows',q?'검색 결과가 없습니다.':'저장한 장비가 없습니다. 직접 입력 후 라이브러리에 저장하세요.');return}
+  for(const {id,device:e} of list){
+   const row=document.createElement('div'),load=document.createElement('button'),remove=document.createElement('button'),info=document.createElement('span'),name=document.createElement('strong'),spec=document.createElement('small')
+   row.className='libraryRow';load.type=remove.type='button';load.className='libraryLoad'
+   name.textContent=e.name;spec.textContent=[e.maker,e.model,e.u+'U',e.w+' × '+e.h+' × '+e.d+' mm'].filter(Boolean).join(' · ')
+   if(e.photo||e.pic){const img=document.createElement('img');img.src=e.photo||e.pic;img.alt='';load.append(img)}else load.append(mark(e))
+   info.append(name,spec);load.append(info);load.onclick=()=>loadTemplate(e)
+   remove.textContent='삭제';remove.setAttribute('aria-label',e.name+' 라이브러리에서 삭제')
+   remove.onclick=async()=>{if(!confirm(e.name+'을(를) 라이브러리에서 삭제할까요? 실장된 장비는 유지됩니다.'))return
+    try{await templates('delete',id);if(libraryMode)showLibrary()}catch{toast('라이브러리 삭제에 실패했습니다.')}
+   }
+   row.append(load,remove);$('libraryRows').append(row)
+  }
+ }catch{if(token===libraryRequest)txt('libraryRows','브라우저 저장소를 사용할 수 없습니다.')}
+}
+function loadTemplate(e){
+ pic=e.pic;geom=null;deviceType=e.type||''
+ for(const [id,value] of Object.entries({name:e.name,maker:e.maker,model:e.model,ew:e.w,eh:e.h,ed:e.d,eu:e.u}))$(id).value=value
+ if(pic)$('drawingImg').src=pic
+ $('scale').value='';extras.begin(e,r.items);method(!!pic)
+ if(editing<0)position()
+ txt('libraryStatus','라이브러리에서 불러왔습니다. 배치 위치를 확인하세요.');verify()
+}
+$('libraryTab').onclick=showLibrary
+$('librarySearch').oninput=showLibrary
+$('saveLibrary').onclick=async()=>{
+ const button=$('saveLibrary'),e=template()
+ const err=extras.loading()||busy?'이미지 처리 완료 후 저장하세요.':cad&&!pic?'DWG를 선택하세요.':validateTemplate(e)
+ if(err){txt('libraryStatus',err);return}
+ button.disabled=true
+ try{
+  const id=templateKey(e)
+  if(await templates('get',id)&&!confirm('같은 이름·제조사·모델의 저장 장비를 업데이트할까요?'))return
+  await templates('put',id,e)
+  extras.remember(cad)
+  txt('libraryStatus','라이브러리에 저장했습니다.');toast('장비를 라이브러리에 저장했습니다.')
+ }catch{txt('libraryStatus','저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.')}
+ finally{button.disabled=false}
 }
 function verify(){
  const err=!cad&&extras.loading()?'사진을 처리하고 있습니다.':busy?'도면 처리 중입니다.':cad&&!pic?'DWG를 선택하거나 직접 입력을 이용하세요.':check(proposal())
@@ -223,9 +278,9 @@ function position(){
  if(editing<0&&first)$('start').value=first
 }
 $('form').oninput=e=>{if(e.target.id==='eh')suggest();if(e.target.id==='eu')position();verify()}
-$('form').onsubmit=e=>{e.preventDefault();if(verify()&&commit(proposal())){
+$('form').onsubmit=e=>{e.preventDefault();if(!libraryMode&&verify()&&commit(proposal())){
  extras.remember(cad);$('editor').close();tab(true)
- if(iso)mode(false)
+ if(iso)redraw()
  toast('랙에 적용했습니다.')
 }}
 function measure(){

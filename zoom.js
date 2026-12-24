@@ -25,7 +25,7 @@ export function mountZoom($,actions){
   $('shrink').disabled=cam.z<=1
   $('grow').disabled=cam.z>=8
   const touch=matchMedia('(pointer:coarse)').matches
-  $('guide').textContent=cam.z>1?'드래그로 이동':actions.is3d()?'드래그로 회전':touch?'두 손가락으로 확대':'마우스 휠로 확대'
+  $('guide').textContent=actions.is3d()?(cam.z>1?'드래그 회전 · Shift+드래그 이동':'상하좌우 드래그로 회전'):cam.z>1?'드래그로 이동':touch?'두 손가락으로 확대':'마우스 휠로 확대'
  }
  function move(z,from,to){
   cam=focus(cam,...size(),z,from,to)
@@ -65,8 +65,8 @@ export function mountZoom($,actions){
   }else{
    if(tap&&dist(tap,p)<5)return
    tap=null
-   if(cam.z>1)move(cam.z,before,p)
-   else if(!multi&&actions.is3d())actions.rotate((p.x-before.x)*.55)
+   if(!multi&&actions.is3d()&&!e.shiftKey)actions.rotate((p.x-before.x)*.55,(p.y-before.y)*.55)
+   else if(cam.z>1)move(cam.z,before,p)
    else if(!multi&&e.pointerType==='touch'){
     window.scrollBy(0,before.y-p.y)
     points.set(e.pointerId,pos(e));return

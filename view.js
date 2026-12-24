@@ -58,37 +58,37 @@ function facade(r,scale){
  return box(-241,y,482,43.2,i%2?'#202c3d':'#243246')+line(-221,y,221,y,'#465366',1.4)+repeat(2,j=>repeat(3,k=>box(j?228:-236,y+4+k*14,8,7,'#090f18')))+((scale*44>8||i%2===1||i===0)&&edge>=26?label(-241-edge/2,y+22,i+1,Math.min(33,edge*.7),r.finish==='silver'?'#253b52':'#d0dbeb'):'')
  })+r.items.map(panel).join('')+'</g>'
 }
-export function draw(svg,r,angle,dims){
+export function draw(svg,r,angle,dims,pitch=angle===0?0:15){
  const W=svg.clientWidth,H=svg.clientHeight
  if(!W||!H)return
  const a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),sn=Math.abs(s),cs=Math.abs(c)
- const tilt=angle===0?0:.25,v=Math.sqrt(1-tilt*tilt),w=r.width,d=r.depth,h=r.height,p=r.stature*10
- const rw=w*cs+d*sn,rd=w*sn+d*cs,rh=h*v+rd*tilt
+ const elevation=pitch*Math.PI/180,tilt=Math.sin(elevation),v=Math.cos(elevation),absTilt=Math.abs(tilt),w=r.width,d=r.depth,h=r.height,p=r.stature*10
+ const rw=w*cs+d*sn,rd=w*sn+d*cs,rh=h*v+rd*absTilt
  const extra=r.person?p*.46:0
  const headroom=dims?80:54
- const k=Math.min((H-headroom-43)/Math.max(rh,r.person?p*v:0),(W-(dims?78:35))/(rw+extra))
+ const k=Math.min((H-headroom-43)/Math.max(rh,r.person?p:0),(W-(dims?78:35))/(rw+extra))
  const cx=(W+extra*k)/2-(dims?9:0),base=H-43
  const X=rw*k/2,Y=rh*k,L=cx-X,R=cx+X,T=base-Y
- const project=(x,y,z)=>[cx+k*(x*c+z*s),base+k*(y*v+tilt*(x*s-z*c-rd/2))]
+ const project=(x,y,z)=>[cx+k*(x*c+z*s),base+k*(y*v+tilt*(x*s-z*c)-absTilt*rd/2)]
  let out=defs.replace('</defs>',roomDefs+'</defs>')+room(W,H,base)
  const shadow=(x,y,rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#shade)"/>`
- out+=shadow(cx,base-tilt*rd*k*.4,X*1.55,Math.max(14,tilt*rd*k*.9))
+ out+=shadow(cx,base-absTilt*rd*k*.4,X*1.55,Math.max(14,absTilt*rd*k*.9))
  const pc=L-k*p*.252
- if(r.person)out+=shadow(pc,base,k*p*.2,10)+`<g transform="translate(${pc} ${base-p*k*v}) scale(${p*k/576} ${p*k*v/576})">${person}</g>`+pill(Math.max(37,pc),base+21,r.stature+' cm')
+ if(r.person)out+=shadow(pc,base,k*p*.2,10)+`<g transform="translate(${pc} ${base-p*k}) scale(${p*k/576} ${p*k/576})">${person}</g>`+pill(Math.max(37,pc),base+21,r.stature+' cm')
  const plane=(x,y,z,ux,uz,vx,vy,vz,html)=>{
  const [px,py]=project(x,y,z)
  return `<g transform="matrix(${k*(ux*c+uz*s)},${k*tilt*(ux*s-uz*c)},${k*(vx*c+vz*s)},${k*(vy*v+tilt*(vx*s-vz*c))},${px},${py})">${html}</g>`
  }
- if(sn>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-13,r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,i=>box(55,60+i*12,Math.max(d-110,15),5,'#16212e')))
- if(c>0)out+=plane(0,0,-d/2,1,0,0,1,0,facade(r,k))
- else out+=plane(-w/2,-h,d/2,1,0,0,1,0,box(0,0,w,h-12,'url(#shell)')+box(30,40,w-60,h-100,'url(#mesh)'))
- if(tilt)out+=plane(-w/2,-h,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#d6dee8':'#56667b')+box(40,32,w-80,d-64,'url(#mesh)'))
+ if(sn>.001&&v>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-13,r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,i=>box(55,60+i*12,Math.max(d-110,15),5,'#16212e')))
+ if(c>.001&&v>.001)out+=plane(0,0,-d/2,1,0,0,1,0,facade(r,k))
+ else if(c<-.001&&v>.001)out+=plane(-w/2,-h,d/2,1,0,0,1,0,box(0,0,w,h-12,'url(#shell)')+box(30,40,w-60,h-100,'url(#mesh)'))
+ if(tilt>.001)out+=plane(-w/2,-h,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#d6dee8':'#56667b')+box(40,32,w-80,d-64,'url(#mesh)'))
+ if(tilt<-.001)out+=plane(-w/2,0,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#abb8c7':'#273240')+box(20,20,w-40,d-40,'#384656')+repeat(2,i=>repeat(2,j=>box(i?w-62:18,j?d-62:18,44,44,'#151e2b',7))))
  const fmt=n=>n.toLocaleString('en-US')+' mm'
  if(dims){
  const dim=(x,y,len,t,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot})">`+line(0,0,len,0)+line(0,-5,0,5)+line(len,-5,len,5)+pill(len/2,0,t,true)+'</g>'
- if(!tilt)out+=dim(L,T-18,X*2,fmt(w))
- else out+=pill(Math.min(W-92,cx),T-18,'W '+w+' × D '+d+' mm',true)
- out+=dim(R+19,base,h*v*k,fmt(h),-90)
+ if(absTilt<.001&&sn<.001){out+=dim(L,T-18,X*2,fmt(w));out+=dim(R+19,base,h*k,fmt(h),-90)}
+ else {out+=pill(cx,T-18,'W '+w+' × D '+d+' mm',true);out+=pill(cx,base+21,'H '+h+' mm',true)}
  }
  svg.innerHTML=out
 }
