@@ -1,4 +1,20 @@
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+// EIA-310 universal spacing: 1U = 44.45 mm, 3 holes on each post.
+// Center offsets from the top of each U: 6.35, 22.225, 38.10 mm.
+export const RACK_U=44.45
+export const RAIL_PITCH=465.1
+export const RAIL_HOLES=Object.freeze([6.35,22.225,38.1])
+const HOLE_SIZE=8 // illustrative square rail opening, not a cage-nut specification
+export function railHoleCenters(units){
+ return Array.from({length:units},(_,i)=>RAIL_HOLES.map(y=>i*RACK_U+y)).flat()
+}
+// Typical ears use upper and lower rail holes at the outer ends of the panel.
+// Actual photos and DWG retain the manufacturer's own fastener geometry.
+export function fastenerCenters(w,h,u){
+ const halfSpan=((u-1)*RACK_U+RAIL_HOLES[2]-RAIL_HOLES[0])/2
+ if(w<RAIL_PITCH+8||h/2-halfSpan<4)return []
+ return [-1,1].flatMap(side=>[-1,1].map(end=>[w/2+side*RAIL_PITCH/2,h/2+end*halfSpan]))
+}
 const box=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`
 const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
 const line=(x,y,X,Y,c='#8094ae',w=1)=>`<path d="M${x} ${y}L${X} ${Y}" stroke="${c}" stroke-width="${w}"/>`
@@ -78,8 +94,9 @@ export function frontFace(e,w=Math.min(482.6,e.w),h=e.u*44.45-2){
   s+=label(w/2,mid,safeText(name),Math.min(25,h*.46,w/(name.length+3)),'#eaf3ff')+dot(w*.91,mid,Math.min(3,w*.03),'#2be0c0')
  }
  if(e.color)s+=box(0,0,Math.min(14,w),h,e.color)+box(0,h-4,w,4,e.color)
- const inset=Math.min(9,w*.18),radius=Math.min(4,w*.08,h*.12)
- return s+repeat(2,j=>dot(j?w-inset:inset,mid,radius,'#0d1722')+dot(j?w-inset:inset,mid,radius/2,'#8390a0'))
+ if(e.photo||e.pic)return s
+ const fasteners=fastenerCenters(w,h,e.u)
+ return s+fasteners.map(([x,y])=>`<g class="rack-fastener">${dot(x,y,4,'#0d1722')}${dot(x,y,2.7,'#8390a0')}${line(x-1.4,y,x+1.4,y,'#344151',.8)}${line(x,y-1.4,x,y+1.4,'#344151',.8)}</g>`).join('')
 }
 export function frontPreview(e){
  const w=Math.min(482.6,e.w),h=e.u*44.45-2
@@ -97,7 +114,7 @@ function facade(r,scale){
  +box(-w/2+12,-h+4,w-24,3,'#909fb0')+box(-32,-h+t*.45,64,6,'#97b0ce',3)
  +`<g transform="translate(0 ${-b})">`+repeat(r.units,i=>{
  const y=-44.45*(i+1)
- return box(-241,y,482,43.2,i%2?'#202c3d':'#243246')+line(-221,y,221,y,'#465366',1.4)+repeat(2,j=>repeat(3,k=>box(j?228:-236,y+4+k*14,8,7,'#090f18')))+((scale*44>8||i%2===1||i===0)&&edge>=26?label(-241-edge/2,y+22,i+1,Math.min(33,edge*.7),r.finish==='silver'?'#253b52':'#d0dbeb'):'')
+ return box(-241,y,482,43.2,i%2?'#202c3d':'#243246')+line(-221,y,221,y,'#465366',1.4)+repeat(2,j=>RAIL_HOLES.map(offset=>`<g class="rail-hole">${box((j?1:-1)*RAIL_PITCH/2-HOLE_SIZE/2,y+offset-HOLE_SIZE/2,HOLE_SIZE,HOLE_SIZE,'#090f18')}</g>`).join(''))+((scale*44>8||i%2===1||i===0)&&edge>=26?label(-241-edge/2,y+22,i+1,Math.min(33,edge*.7),r.finish==='silver'?'#253b52':'#d0dbeb'):'')
  })+r.items.map(panel).join('')+'</g>'
 }
 export function draw(svg,r,angle,dims,pitch=angle===0?0:15){
