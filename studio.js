@@ -193,11 +193,9 @@ const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
 let blankDraft=null
 const extras=equipment($,verify,toast,applyPreset)
 function applyPreset(preset){
- const ids=['name','ew','eh','ed','eu','start']
+ const ids=['ew','eh','ed','eu','start']
  if(preset.blank){
   if(!blankDraft)blankDraft={before:Object.fromEntries(ids.map(id=>[id,$(id).value])),auto:{}}
-  const name=$('name').value.trim()
-  if(!name||/^공판넬\s+[1-8]U$/i.test(name))$('name').value=preset.name
   $('ew').value=482.6;$('eh').value=(preset.u*44.45-2).toFixed(2);$('ed').value=2;$('eu').value=preset.u
   position()
   blankDraft.auto=Object.fromEntries(ids.map(id=>[id,$(id).value]))
@@ -206,6 +204,8 @@ function applyPreset(preset){
   for(const id of ids)if($(id).value===blankDraft.auto[id])$(id).value=blankDraft.before[id]
   blankDraft=null
  }
+ // Each explicit image selection also selects its display name; it remains editable afterwards.
+ $('name').value=preset.name
 }
 function method(use){
  if(spaceMode&&use)return
