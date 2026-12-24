@@ -32,21 +32,63 @@ function pill(x,y,text,dark=false){
  const width=text.length*7.1+16
  return box(x-width/2,y-10,width,20,dark?'#243143':'#ffffff',6)+label(x,y,text,12.5,dark?'#ffffff':'#435064')
 }
-function panel(e,i){
- const h=e.u*44.45-2,w=Math.min(482.6,e.w),mid=h/2
- const knob=x=>dot(x,mid,12,'#111a27')+dot(x,mid,9,'url(#metal)')+line(x,mid-9,x,mid-3,'#cfdae8',2)
+// Generic, unbranded AV panels. Dimensions of these illustrations are independent of the device's entered dimensions.
+export const frontPresets=[
+ {type:'',name:'기본 패널',u:1},
+ {type:'amp',name:'파워 앰프',u:2},
+ {type:'rx',name:'무선마이크 수신기',u:1},
+ {type:'switch',name:'네트워크 허브',u:1},
+ {type:'video',name:'비디오 스위처',u:3},
+ {type:'dsp',name:'오디오 DSP / 프로세서',u:1},
+ {type:'sequencer',name:'순차전원 공급기',u:2},
+ {type:'distributor',name:'전원 분배기',u:2},
+ {type:'matrix',name:'비디오 매트릭스',u:2},
+ {type:'controller',name:'통합제어 장비',u:1}
+]
+const presetMap=new Map(frontPresets.map(p=>[p.type,p]))
+const safeText=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
+function presetArt(type){
+ const w=482.6,h=(presetMap.get(type)?.u||1)*44.45-2,mid=h/2
+ const knob=(x,y=mid,r=9)=>dot(x,y,r+3,'#111a27')+dot(x,y,r,'url(#metal)')+line(x,y-r,x,y-r/3,'#cfdae8',2)
+ const screen=(x,y,w,h)=>box(x-2,y-2,w+4,h+4,'#0c121b',2)+box(x,y,w,h,'#153649',1)
+ const button=(x,y,w=10,h=9,c='#a7b6c4')=>box(x-1,y-1,w+2,h+2,'#0b1320',2)+box(x,y,w,h,c,1)
+ const led=(x,y,c='#70e4a8')=>dot(x,y,1.9,c)
+ let s=''
+ if(type==='amp') s=box(23,7,139,h-14,'url(#mesh)')+box(320,7,139,h-14,'url(#mesh)')+label(241,17,'POWER AMPLIFIER',11,'#eaeff9')+knob(195)+knob(286)+box(218,mid-10,46,20,'#0e1e31')+repeat(6,j=>box(222+j*6,mid-4,4,9,j<4?'#49dad3':'#275568'))
+ else if(type==='switch') s=repeat(24,j=>box(82+j*15,mid-6,13,12,'#0b121a')+box(84+j*15,mid-5,8,2,j%4?'#87edac':'#a9af76'))+label(48,mid,'NET',11,'white')
+ else if(type==='rx') s=repeat(2,j=>`<g transform="translate(${j*218+25} 0)">`+knob(27)+box(55,7,113,h-14,'#091b2a',2)+box(60,10,101,h-20,'#2877a1')+label(106,mid,j?'624.500':'615.200',14,'#bcfaff')+dot(188,mid,4,'#5ef8b9')+'</g>')
+ else if(type==='video') s=box(21,8,440,h-16,'#202732',5)+screen(53,33,105,59)+repeat(3,j=>button(31,34+j*22,10,10,j===0?'#9bd5b8':'#afb9c4'))+knob(189,53,19)+button(172,82,14,12)+button(191,82,14,12)+repeat(9,j=>repeat(5,i=>box(221+i*44+(j%2)*5,15+j*11,35,5,'#0b1119',2)))+label(105,18,'VIDEO PROCESSOR',10,'#afbac7')
+ else if(type==='dsp') s=label(43,mid,'DSP',13,'#dce6ef')+repeat(5,j=>{const x=77+j*66;return box(x,6,59,h-12,'#323d4f',3)+label(x+29,10,j<3?'IN':'OUT',6,'#c0cada')+repeat(3,k=>repeat(4,i=>led(x+10+i*13,17+k*8,k===0?'#e36d70':k===1?'#72cfa2':'#d6b05d')))})+repeat(4,j=>led(421+j*9,mid,j<2?'#80d2a3':'#83b8e9'))+label(441,mid+10,'STATUS',6,'#c0cada')
+ else if(type==='sequencer') s=box(22,9,438,h-18,'#63717c',3)+repeat(2,j=>button(36+j*26,mid-8,17,20,'#283541')+led(44+j*26,mid+2,'#e98b77'))+screen(92,mid-19,81,38)+label(132,mid-7,'221 V',14,'#f27766')+label(132,mid+10,'2.4 A',10,'#f27766')+repeat(8,j=>{const x=183+j*26;return box(x,20,22,h-40,'#76838c',2)+label(x+11,32,j+1,8,'#dfe7eb')+button(x+5,mid+2,12,16,'#283541')+led(x+11,mid+7,'#e48072')})+button(401,mid+7,14,14,'#31587d')+knob(441,mid,10)
+ else if(type==='distributor') s=box(20,10,442,h-20,'#18222f',4)+led(40,mid-6,'#8ed9ff')+label(40,mid+10,'PWR',7,'#aeb7c4')+repeat(7,j=>{const x=80+j*53;return knob(x,mid+4,12)+label(x,mid-16,j+1,8,'#aeb7c4')})
+ else if(type==='matrix') s=box(20,8,442,h-16,'#1a2532',4)+screen(168,13,146,h-26)+box(175,19,132,7,'#296a86')+repeat(5,j=>box(175,30+j*7,34,4,'#285266'))+repeat(5,j=>repeat(11,i=>box(216+i*8,31+j*7,5,4,(i+j)%3?'#244452':'#46c3aa')))+label(241,h-7,'MATRIX',8,'#a8b7c6')+repeat(3,j=>led(425+j*10,mid,'#7ddbaf'))
+ else if(type==='controller') s=box(21,6,440,h-12,'#1a2430',3)+box(36,mid-8,15,16,'#090f19',1)+box(39,mid-5,9,8,'#9caaba')+box(58,mid-6,15,8,'#080d15',2)+repeat(4,j=>led(108,10+j*8,j===2?'#e7b766':'#68ce9f'))+repeat(4,j=>{const x=145+j*78;return label(x+14,9,['SERIAL','RELAY','IR','I/O'][j],7,'#aeb9c6')+repeat(4,i=>led(x+i*10,mid+1,(i+j)%3?'#8496a9':'#e9b66d'))+repeat(4,i=>box(x-2+i*10,mid+8,5,3,'#596778',1))})
+ return {s,w,h}
+}
+export function frontFace(e,w=Math.min(482.6,e.w),h=e.u*44.45-2){
+ const mid=h/2
  let s=box(0,0,w,h,'url(#face)',2)
  if(e.color)s+=box(0,0,w,h,e.color,2)+`<rect width="${w}" height="${h}" fill="#101a2e" opacity=".23"/>`
- if(e.photo)s+=`<image href="${e.photo}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`
- else if(e.pic) s+=`<image href="${e.pic}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`
- else if(e.type==='amp') s+=box(23,7,139,h-14,'url(#mesh)')+box(320,7,139,h-14,'url(#mesh)')+label(241,17,'POWER AMPLIFIER',11,'#eaeff9')+knob(195)+knob(286)+box(218,mid-10,46,20,'#0e1e31')+repeat(6,j=>box(222+j*6,mid-4,4,9,j<4?'#49dad3':'#275568'))
- else if(e.type==='switch') s+=repeat(24,j=>box(82+j*15,mid-6,13,12,'#0b121a')+box(84+j*15,mid-5,8,2,j%4?'#87edac':'#a9af76'))+label(48,mid,'NET',11,'white')
- else if(e.type==='rx') s+=repeat(2,j=>`<g transform="translate(${j*218+25} 0)">`+knob(27)+box(55,7,113,h-14,'#091b2a',2)+box(60,10,101,h-20,'#2877a1')+label(106,mid,j?'624.500':'615.200',14,'#bcfaff')+dot(188,mid,4,'#5ef8b9')+'</g>')
- else s+=label(w/2,mid,e.name.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).slice(0,25),Math.min(25,w/(Math.min(e.name.length,25)+3)),'#eaf3ff')+dot(w*.91,mid,3,'#2be0c0')
- if(e.color){
-  s+=box(0,0,Math.min(14,w),h,e.color)+box(0,h-4,w,4,e.color)
+ if(e.photo||e.pic)s+=`<image href="${e.photo||e.pic}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`
+ else if(e.type&&presetMap.has(e.type)){
+  const art=presetArt(e.type)
+  s+=`<g transform="scale(${w/art.w} ${h/art.h})">${art.s}</g>`
+ }else{
+  const name=String(e.name||'').slice(0,25)
+  s+=label(w/2,mid,safeText(name),Math.min(25,h*.46,w/(name.length+3)),'#eaf3ff')+dot(w*.91,mid,Math.min(3,w*.03),'#2be0c0')
  }
- return `<g data-index="${i}" transform="translate(${-w/2} ${-e.start*44.45-(e.u-1)*44.45+1})">${s}${repeat(2,j=>dot(j?w-9:9,mid,4,'#0d1722')+dot(j?w-9:9,mid,2,'#8390a0'))}</g>`
+ if(e.color)s+=box(0,0,Math.min(14,w),h,e.color)+box(0,h-4,w,4,e.color)
+ const inset=Math.min(9,w*.18),radius=Math.min(4,w*.08,h*.12)
+ return s+repeat(2,j=>dot(j?w-inset:inset,mid,radius,'#0d1722')+dot(j?w-inset:inset,mid,radius/2,'#8390a0'))
+}
+export function frontPreview(e){
+ const w=Math.min(482.6,e.w),h=e.u*44.45-2
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs}${frontFace(e,w,h)}</svg>`
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+}
+function panel(e,i){
+ const w=Math.min(482.6,e.w)
+ return `<g data-index="${i}" transform="translate(${-w/2} ${-e.start*44.45-(e.u-1)*44.45+1})">${frontFace(e)}</g>`
 }
 function facade(r,scale){
  const w=r.width,h=r.height,rail=r.units*44.45,t=(h-rail)*.41,b=h-t-rail,edge=(w-482.6)/2,mat=r.finish==='silver'?'url(#silver)':'url(#metal)'

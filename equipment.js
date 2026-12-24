@@ -1,4 +1,5 @@
 import {stats} from './model.js'
+import {frontPresets,frontPreview} from './view.js'
 
 const shades=[['기본','#354355'],['파랑','#2865cf'],['청록','#008477'],['초록','#3f883f'],['주황','#df7827'],['빨강','#ca4053'],['보라','#8654cd']]
 export function mark(e){
@@ -37,9 +38,9 @@ export function details($,r,edit){
    spec.textContent=e.u+'U · '+e.w+' × '+e.h+' × '+e.d+' mm'
    if(model.textContent)info.append(model)
    info.append(spec)
-   if(e.photo||e.pic){
+   if(e.photo||e.pic||e.type){
     const img=document.createElement('img')
-    img.src=e.photo||e.pic;img.alt='장비 전면';info.append(img)
+    img.src=e.photo||e.pic||frontPreview(e);img.alt='장비 전면';info.append(img)
    }
    row.append(mark(e),info)
    row.onclick=()=>{modal.close();edit(r.items.indexOf(e))}
@@ -109,7 +110,26 @@ async function panelPhoto(file){
 
 export function equipment($,verify,toast){
  const palette=$('palette'),buttons=[]
- let color,photo,items=[],pending=false,serial=0,chosen=false,excluded=false
+ let color,photo,items=[],pending=false,serial=0,chosen=false,excluded=false,deviceType=''
+ const presetButtons=[]
+ function faceTab(actual){
+  $('basicImageTab').classList.toggle('on',!actual);$('actualImageTab').classList.toggle('on',actual)
+  $('basicImageTab').setAttribute('aria-pressed',!actual);$('actualImageTab').setAttribute('aria-pressed',actual)
+  $('basicImagePanel').hidden=actual;$('actualImagePanel').hidden=!actual
+ }
+ $('basicImageTab').onclick=()=>faceTab(false)
+ $('actualImageTab').onclick=()=>faceTab(true)
+ for(const preset of frontPresets){
+  const button=document.createElement('button'),image=document.createElement('img'),title=document.createElement('span')
+  button.type='button';button.className='presetOption';button.setAttribute('aria-label',preset.name)
+  image.src=frontPreview({type:preset.type,w:482.6,u:preset.u,name:preset.type?'':'DEVICE'})
+  image.alt='';title.textContent=preset.name
+  button.append(image,title);$('presetGrid').append(button);presetButtons.push([preset,button])
+  button.onclick=()=>{
+   end();deviceType=preset.type;photo=null;chosen=true;excluded=true;$('photoFile').value=''
+   show('기본 이미지가 선택되었습니다. 실제 사진을 올리면 교체됩니다.')
+  }
+ }
  function paint(value){
   color=value
   buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===0?!color:shades[i][1]===color))
@@ -127,6 +147,9 @@ export function equipment($,verify,toast){
  palette.append(custom)
  const key=()=>modelKey($('maker').value,$('model').value)
  function show(msg){
+  for(const [preset,button] of presetButtons)button.setAttribute('aria-pressed',!photo&&preset.type===deviceType)
+  const selected=frontPresets.find(p=>p.type===deviceType)?.name||'기본 패널'
+  $('basicImageHint').textContent=photo?'실제 사진 사용 중 · 아래 기본 이미지를 선택하면 교체됩니다.':'선택: '+selected+' · 장비명 및 규격은 별도로 입력하세요.'
   $('photoPreview').hidden=!photo
   if(photo)$('frontal').src=photo
   else $('frontal').removeAttribute('src')
@@ -145,12 +168,14 @@ export function equipment($,verify,toast){
   if(id!==serial)return
   pending=false
   photo=saved?.photo||items.find(e=>e.photo&&modelKey(e.maker,e.model)===current)?.photo
+  if(photo)faceTab(true)
   show(photo?'이 모델의 전면 사진을 자동으로 불러왔습니다.':'')
  }
  function begin(e,all){
   end();items=all;paint(e?.color)
-  photo=e?.photo;chosen=false;excluded=!!e?.noPhoto
-  $('photoFile').value='';show()
+  deviceType=e?.type||'';photo=e?.photo;excluded=!!e?.noPhoto
+  chosen=!!photo||excluded||!!deviceType
+  $('photoFile').value='';faceTab(!!photo);show()
   library('keys').then(keys=>{
    const models=new Set(items.filter(item=>item.photo).map(item=>item.model))
    for(const k of keys)models.add(JSON.parse(k)[1])
@@ -158,8 +183,8 @@ export function equipment($,verify,toast){
   }).catch(()=>{})
   if(!photo&&!excluded&&!e?.pic)lookup()
  }
- for(const id of ['maker','model'])$(id).oninput=()=>{excluded=false;lookup()}
- $('removePhoto').onclick=()=>{end();photo=null;chosen=false;excluded=true;$('photoFile').value='';show('이 장비에서만 사진을 제외합니다.')}
+ for(const id of ['maker','model'])$(id).oninput=()=>{if(!chosen&&!excluded)lookup()}
+ $('removePhoto').onclick=()=>{end();photo=null;chosen=true;excluded=true;$('photoFile').value='';faceTab(false);show('이 장비에서만 사진을 제외합니다.')}
  $('photoFile').onchange=async event=>{
   const file=event.target.files[0]
   if(!file)return
@@ -180,7 +205,7 @@ export function equipment($,verify,toast){
   if(!cad&&photo&&key())library('put',key(),{photo}).catch(()=>toast('사진은 현재 구성에만 저장됐습니다.'))
  }
  function values(cad){
-  const data=color?{color}:{}
+  const data=color?{color,type:deviceType}:{type:deviceType}
   if(!cad&&photo)data.photo=photo
   if(!cad&&excluded)data.noPhoto=true
   return data

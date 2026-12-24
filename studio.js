@@ -1,7 +1,7 @@
 import {templates, templateKey, compareTemplates, validateTemplate} from './library.js'
 import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
-import {draw} from './view.js'
+import {draw,frontPreview} from './view.js'
 import {example,check,stats,topDown,moveDevice} from './model.js'
 const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s
 const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 0 0 1-1 1H4zM3 11h18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',settings:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',plus:'M12 4v16M4 12h16',front:'M5 3h14v18H5zM5 9h14M5 15h14',cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',measure:'M3 6v12M21 6v12M3 12h18M8 9v3M16 9v3'}
@@ -178,7 +178,7 @@ function mode(value){
 }
 $('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').onclick=()=>mode(iso)
 $('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
-let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,deviceType='',libraryRequest=0
+let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,libraryRequest=0
 const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
 const extras=equipment($,verify,toast)
 function method(use){
@@ -189,7 +189,7 @@ function method(use){
  $('scale').disabled=!geom;verify()
 }
 function edit(i){
- editing=i;const e=r.items[i];pic=e?.pic;geom=null;deviceType=e?.type||'';$('libraryStatus').textContent='';$('librarySearch').value=''
+ editing=i;const e=r.items[i];pic=e?.pic;geom=null;$('libraryStatus').textContent='';$('librarySearch').value=''
  txt('title',e?'장비 수정':'장비 추가');txt('commit',e?'변경 적용':'랙에 배치');$('del').hidden=!e
  const values={name:'',model:'',maker:'',ew:e?.w??482.6,eh:e?.h??44,ed:e?.d??Math.min(300,r.inner),eu:e?.u??1,start:e?.start??(stats(r).first||1)}
  for(const id in values)$(id).value=e?.[id]??values[id]
@@ -203,7 +203,7 @@ $('editor').onclose=()=>{libraryRequest++;cancel();extras.end()}
 $('manual').onclick=()=>method(false);$('cad').onclick=()=>method(true)
 $('del').onclick=()=>{if(confirm('이 장비를 랙에서 뺄까요?')){commit({...r,items:r.items.filter((_,i)=>i!==editing)});$('editor').close()}}
 function template(){
- const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:val('eu'),d:val('ed'),type:deviceType}
+ const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:val('eu'),d:val('ed')}
  if(cad&&pic)e.pic=pic
  Object.assign(e,extras.values(cad))
  return e
@@ -229,7 +229,7 @@ async function showLibrary(){
    const row=document.createElement('div'),load=document.createElement('button'),remove=document.createElement('button'),info=document.createElement('span'),name=document.createElement('strong'),spec=document.createElement('small')
    row.className='libraryRow';load.type=remove.type='button';load.className='libraryLoad'
    name.textContent=e.name;spec.textContent=[e.maker,e.model,e.u+'U',e.w+' × '+e.h+' × '+e.d+' mm'].filter(Boolean).join(' · ')
-   if(e.photo||e.pic){const img=document.createElement('img');img.src=e.photo||e.pic;img.alt='';load.append(img)}else load.append(mark(e))
+   if(e.photo||e.pic||e.type){const img=document.createElement('img');img.src=e.photo||e.pic||frontPreview(e);img.alt='';load.append(img)}else load.append(mark(e))
    info.append(name,spec);load.append(info);load.onclick=()=>loadTemplate(e)
    remove.textContent='삭제';remove.setAttribute('aria-label',e.name+' 라이브러리에서 삭제')
    remove.onclick=async()=>{if(!confirm(e.name+'을(를) 라이브러리에서 삭제할까요? 실장된 장비는 유지됩니다.'))return
@@ -240,7 +240,7 @@ async function showLibrary(){
  }catch{if(token===libraryRequest)txt('libraryRows','브라우저 저장소를 사용할 수 없습니다.')}
 }
 function loadTemplate(e){
- pic=e.pic;geom=null;deviceType=e.type||''
+ pic=e.pic;geom=null
  for(const [id,value] of Object.entries({name:e.name,maker:e.maker,model:e.model,ew:e.w,eh:e.h,ed:e.d,eu:e.u}))$(id).value=value
  if(pic)$('drawingImg').src=pic
  $('scale').value='';extras.begin(e,r.items);method(!!pic)
