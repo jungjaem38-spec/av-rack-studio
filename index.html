@@ -23,6 +23,7 @@
 <nav id="otherTools" hidden aria-label="도구 선택"><a href="../index.html">LED 설계</a><a href="../display.html">디스플레이 계산기</a><a href="../fiber.html">광 손실 예산</a><a href="../theory.html">기술 자료</a><a href="./" aria-current="page">RACK 실장도</a></nav>
 <main>
 <aside class="card">
+<div id="rackContext" aria-live="polite"></div>
 <nav class="tabs"><button class="on" id="specTab" data-icon="settings">랙 설정</button><button id="listTab" data-icon="layers">장비 목록 <b id="count"></b></button></nav>
 <div id="spec">
 <div class="line"><h2>랙 용량</h2><span class="hint">19인치 표준</span></div>
@@ -41,15 +42,17 @@
 <div class="line"><h2>사람과 비교</h2><label class="switch"><input type="checkbox" id="person" aria-label="사람 표시"><i></i></label></div>
 <div class="human"><input aria-label="비교 신장" id="range" type="range" min="130" max="210"><label><input type="number" id="stature" aria-label="키 (cm)" min="130" max="210">cm</label></div>
 </div>
-<div id="inventory" hidden><div class="line"><h2>실장 장비</h2><button id="clear">모두 비우기</button></div><p class="hint">위에서 아래 순서입니다. 장비 또는 빈 공간을 눌러 수정하고 화살표로 인접 구간과 교환하세요.</p><div id="rows"></div><span id="moved" role="status" class="srOnly"></span></div>
+<div id="inventory" hidden><div class="line"><h2 id="inventoryTitle">실장 장비</h2><button id="clear">모두 비우기</button></div><p class="hint">위에서 아래 순서입니다. 장비 또는 빈 공간을 눌러 수정하고 화살표로 인접 구간과 교환하세요.</p><div id="rows"></div><span id="moved" role="status" class="srOnly"></span></div>
 <button class="primary wide" id="add" data-icon="plus">장비 추가</button>
 </aside>
 <section class="card preview">
 <div class="bar"><h2><span class="live"></span>실장 미리보기</h2><div class="segments"><button id="front" class="on" data-icon="front">정면</button><button id="iso" data-icon="cube">3D</button></div></div>
+<div class="rackManage"><div class="rackManageHead"><strong>RACK <span id="rackCount"></span></strong><button type="button" id="rackRemove" title="선택한 RACK 삭제" aria-label="선택한 RACK 삭제">−</button><button type="button" id="rackAdd" title="빈 RACK 추가" aria-label="빈 RACK 추가">+</button></div><div id="rackStrip" role="group" aria-label="편집할 RACK 선택"></div></div>
 <div id="scene">
-<div class="over"><span id="tag"></span><div class="viewTools"><button id="dims" data-icon="measure" class="on" aria-pressed="true">치수</button><button id="fit" data-icon="reset">원본 비율 보기</button></div></div>
-<svg id="view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="실제 치수 비율의 랙과 사람 미리보기"></svg>
+<div class="over"><span id="tag"></span><div class="viewTools"><button id="dims" data-icon="measure" class="on" aria-pressed="true">치수</button><button id="fit" data-icon="reset">전체 보기</button></div></div>
+<svg id="view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="전체 랙과 사람 미리보기. RACK을 탭하거나 클릭하여 선택"></svg>
 </div>
+<div id="rackScroll" hidden><label for="rackScrollRange">가로 이동</label><input type="range" id="rackScrollRange" min="0" max="0" step="any" value="0" aria-label="미리보기 가로 이동"></div>
 <div class="below"><span id="guide"></span><div class="zoomTools"><button id="shrink" aria-label="축소">−</button><output id="zoomLevel">100%</output><button id="grow" aria-label="확대">+</button></div></div>
 <div id="capacity"><div class="line"><h2>공간 사용률 <strong id="percent"></strong></h2><span id="ratio"></span></div><div class="meter"><i id="fill"></i></div><div class="legend"><span id="used"></span><span id="free"></span><span id="reserved" hidden></span><span id="gap"></span></div></div>
 <div class="previewActions"><button id="details" class="detailBtn" data-icon="layers" aria-haspopup="dialog">RACK 구성 자세히 보기</button>

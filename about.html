@@ -1,9 +1,9 @@
 <!doctype html><html lang="ko"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AV Rack Studio · 도움말</title><link rel="stylesheet" href="studio.css"><body style="max-width:780px;padding:36px 20px;line-height:1.8"><article class="card" style="padding:28px">
 <h1>AV Rack Studio</h1><br><h2>DWG 가져오기</h2>
 <p>실제 크기로 작성된 전면도 하나를 사용하세요. 도면의 2D 범위를 폭과 높이로 환산하고 44.45mm마다 1U로 올림합니다. 치수선이나 도곽, 여러 방향이 함께 있는 도면은 실제 패널보다 크게 계산될 수 있습니다. 단위와 사용 U를 확인하고 장비 깊이를 직접 입력하세요. 일부 블록·문자·외부 참조 및 3D 솔리드는 생략되거나 표시되지 않을 수 있습니다. 입체 화면은 입력한 외형 치수를 기준으로 그리며 DWG의 3D 형상을 복원하지 않습니다.</p>
-<hr><h2>설계와 저장</h2><p>외형 높이는 랙 용량에 따라 예시값으로 설정됩니다. 실제 제조사 사양을 확인하세요. 프레임 최소 여유 45mm는 이 미리보기에서 정한 값입니다. 실장 가능 깊이는 배선 여유를 제외한 값으로 입력하세요. 하중, 냉각, 레일 및 장착 부속 호환성은 별도 확인이 필요합니다.</p>
+<hr><h2>여러 RACK 구성</h2><p>미리보기의 +/− 버튼으로 최대 12개 RACK을 구성하세요. 각 랙을 선택하면 해당 장비 목록이 표시되며 랙 설정에서 개별 규격을 조정합니다. 모든 랙은 동일한 축척으로 나란히 표시되고 3D에서는 동일한 각도로 개별 회전합니다. 가로 이동, 휠 및 두 손가락 확대·축소, 전체 보기로 이동하세요. 이전의 단일 RACK JSON도 불러올 수 있습니다.</p><hr><h2>설계와 저장</h2><p>외형 높이는 랙 용량에 따라 예시값으로 설정됩니다. 실제 제조사 사양을 확인하세요. 프레임 최소 여유 45mm는 이 미리보기에서 정한 값입니다. 실장 가능 깊이는 배선 여유를 제외한 값으로 입력하세요. 하중, 냉각, 레일 및 장착 부속 호환성은 별도 확인이 필요합니다.</p>
 <p>도면은 브라우저에서 해석됩니다. 현재 구성은 이 브라우저에 저장되고 구성 파일에는 장비 정보와 변환한 전면 이미지가 포함됩니다. 원본 DWG는 저장되지 않습니다.</p>
 <p><b>JSON 저장</b>은 다시 편집할 수 있는 구성 파일을 만듭니다. 상단 폴더 버튼으로 열면 랙 규격, 장비 위치, 색상, 전면 이미지와 사람 설정을 복원합니다. 확대와 회전 상태는 저장하지 않습니다.</p>
-<p><b>PNG 저장</b>은 현재 보이는 미리보기만 이미지로 만듭니다. 정면 또는 3D에서 원하는 각도와 배율을 맞춘 뒤 저장하세요. 전체 비율을 담으려면 먼저 ‘원본 비율 보기’를 누르세요.</p>
+<p><b>PNG 저장</b>은 현재 보이는 미리보기만 이미지로 만듭니다. 정면 또는 3D에서 원하는 각도와 배율을 맞춘 뒤 저장하세요. 전체 비율을 담으려면 먼저 ‘전체 보기’를 누르세요.</p>
 <hr><h2>오픈소스</h2>
 <p>DWG 기능은 MLight Lee 및 LibreDWG 기여자의 @mlightcad/libredwg-web 0.10.0을 사용합니다. 클라이언트 소스는 <a href="COPYING.txt">GPL v3</a>로 제공되며 보증이 없습니다. <button id="getSource">판독기 소스 및 빌드 자료 내려받기</button><span role="status" id="sourceStatus"></span><script src="./source.js" defer></script><a href="./libredwg-source-1.bin" download>원본 1</a> + <a href="./libredwg-source-2.bin" download>원본 2</a> (순서대로 이어 붙이면 tar.gz) · <a href="reader.js">변환 코드</a> · <a href="studio.js">화면 코드</a> · <a href="model.js">계산 코드</a> · <a href="view.js">렌더링 코드</a></p><br><a href="./">스튜디오 열기</a></article></body></html>

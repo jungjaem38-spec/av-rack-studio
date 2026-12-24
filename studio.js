@@ -1,31 +1,80 @@
 import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement} from './library.js'
 import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
-import {draw,frontPreview} from './view.js'
+import {drawRacks,frontPreview} from './view.js'
+import {MAX_RACKS,newProject,parseProject,selected,selectRack,replaceRack,appendRack,deleteRack} from './project.js'
 import {example,check,stats,segments,isSpace,deviceCount,moveDevice,planSpace} from './model.js'
 const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s
 const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 0 0 1-1 1H4zM3 11h18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',settings:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',plus:'M12 4v16M4 12h16',front:'M5 3h14v18H5zM5 9h14M5 15h14',cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',measure:'M3 6v12M21 6v12M3 12h18M8 9v3M16 9v3'}
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${icons[b.dataset.icon]}"/></svg>`))
 $('open').setAttribute('aria-label','구성 불러오기')
-let r=example(),angle=0,pitch=0,iso=false,dims=true,toastTimer,frame
+let project=newProject(),r=selected(project),scene=null,angle=0,pitch=0,iso=false,dims=true,toastTimer,frame
 const key='av-rack-studio-v1:'+new URL('./',import.meta.url).pathname
-try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&!check(saved))r=saved}catch{}
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved){project=parseProject(saved);r=selected(project)}}catch{}
 function toast(msg){txt('toast',msg);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
-function commit(next){
- const err=check(next)
- if(err){toast(err);render();return false}
- r=next
- try{localStorage.setItem(key,JSON.stringify(r));txt('status','이 브라우저에 자동 저장되었습니다.')}catch{txt('status','자동 저장 공간이 부족합니다. 구성 저장으로 파일을 받으세요.')}
- render();return true
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(project));txt('status','이 브라우저에 자동 저장되었습니다.')}catch{txt('status','자동 저장 공간이 부족합니다. 구성 저장으로 파일을 받으세요.')}
 }
-const redraw=()=>draw($('view'),r,angle,dims,pitch)
+function setProject(next){
+ project=next;r=selected(project);persist();render()
+}
+function commit(next){
+ const result=replaceRack(project,next)
+ if(result.error){toast(result.error);render();return false}
+ setProject(result.project);return true
+}
+function redraw(override){
+ const racks=override?project.racks.map((a,i)=>i===project.active?override:a):project.racks
+ scene=drawRacks($('view'),racks,project.active,angle,dims,pitch)
+ zoom.update()
+}
 const zoom=mountZoom($,{
- is3d:()=>iso,
+ is3d:()=>iso,world:()=>scene,
  rotate:(dx,dy)=>{cancelAnimationFrame(frame);angle=(angle+dx)%360;pitch=Math.max(-90,Math.min(90,pitch+dy));redraw()},
- pick:index=>edit(index)
+ pick:index=>chooseRack(index,true)
 })
 new ResizeObserver(()=>{redraw();zoom.resize()}).observe($('view'))
-$('details').onclick=()=>details($,r,edit,openSpace)
+function chooseRack(index,reveal=false){
+ if(!Number.isInteger(index)||index<0||index>=project.racks.length)return
+ if(index!==project.active)setProject(selectRack(project,index))
+ tab(true)
+ if(reveal)zoom.reveal(index)
+}
+function renderRackStrip(){
+ const strip=$('rackStrip')
+ strip.replaceChildren()
+ project.racks.forEach((rack,i)=>{
+  const b=document.createElement('button');b.type='button';b.textContent='RACK '+(i+1)+' · '+rack.units+'U'
+  b.setAttribute('aria-pressed',i===project.active);b.onclick=()=>chooseRack(i,true)
+  strip.append(b)
+ })
+ const active=strip.children[project.active]
+ if(active&&strip.clientWidth){
+  const left=active.getBoundingClientRect().left-strip.getBoundingClientRect().left+strip.scrollLeft
+  if(left<strip.scrollLeft)strip.scrollLeft=left
+  else if(left+active.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=left+active.offsetWidth-strip.clientWidth
+ }
+ txt('rackContext','RACK '+(project.active+1)+' · '+r.units+'U')
+ txt('inventoryTitle','RACK '+(project.active+1)+' 실장 장비')
+ txt('rackCount',project.racks.length+'개')
+ $('rackAdd').disabled=project.racks.length>=MAX_RACKS
+ $('rackRemove').disabled=project.racks.length<=1
+}
+$('rackAdd').onclick=()=>{
+ const result=appendRack(project)
+ if(result.error)return toast(result.error)
+ setProject(result.project);tab(false);zoom.reset(false);zoom.reveal(project.active,true)
+ toast('RACK '+(project.active+1)+' 추가 · 왼쪽 랙 설정에서 U를 변경하세요.')
+}
+$('rackRemove').onclick=()=>{
+ if(project.racks.length<=1)return
+ if(!confirm('RACK '+(project.active+1)+'을(를) 삭제할까요? 이 랙의 장비와 지정 빈 공간도 삭제됩니다.'))return
+ const result=deleteRack(project)
+ if(result.error)return toast(result.error)
+ setProject(result.project);tab(true);zoom.reveal(project.active)
+ toast('선택한 RACK을 삭제했습니다.')
+}
+$('details').onclick=()=>{details($,r,edit,openSpace);txt('layoutTitle','RACK '+(project.active+1)+' · '+r.units+'U 구성')}
 const preset=[12,18,24,32,36,42]
 for(const n of preset){
  const button=document.createElement('button')
@@ -44,12 +93,13 @@ function reorder(index,step){
  txt('moved',(isSpace(next.items[index])?'지정 빈 공간':next.items[index].name)+' '+row.querySelector('b').textContent+'로 이동했습니다.')
 }
 function render(){
+ renderRackStrip()
  fields.forEach(id=>$(id).value=r[id])
  $('units').value=r.units+'U';$('person').checked=r.person;$('range').value=r.stature
  $('range').disabled=$('stature').disabled=!r.person
  $('height').min=Math.ceil(r.units*44.45+45);$('inner').max=r.depth
  txt('rail',Number((r.units*44.45).toFixed(2)).toLocaleString('en-US')+' mm')
- txt('tag',r.units+'U');txt('count',deviceCount(r))
+ txt('tag','R'+(project.active+1)+' · '+r.units+'U');txt('count',deviceCount(r))
  ;[...$('sizes').children].forEach((b,i)=>b.classList.toggle('on',preset[i]===r.units))
  const {used,max,reserved,available}=stats(r),pct=+(100*used/r.units).toFixed(1)
  txt('percent',pct+'%');$('fill').style.width=pct+'%'
@@ -85,7 +135,6 @@ function render(){
   $('rows').append(row)
  })
  $('clear').disabled=!r.items.length
- zoom.update()
  redraw()
 }
 function changeUnits(n){
@@ -111,15 +160,15 @@ fields.forEach(id=>$(id).onchange=()=>{
  commit(next)
 })
 $('person').onchange=e=>commit({...r,person:e.target.checked})
-$('range').oninput=()=>{$('stature').value=val('range');draw($('view'),{...r,stature:val('range')},angle,dims,pitch)}
+$('range').oninput=()=>{$('stature').value=val('range');redraw({...r,stature:val('range')})}
 $('range').onchange=()=>commit({...r,stature:val('range')})
 function tab(list){
  $('spec').hidden=list;$('inventory').hidden=!list
  $('specTab').classList.toggle('on',!list);$('listTab').classList.toggle('on',list)
 }
 $('listTab').onclick=()=>tab(true);$('specTab').onclick=()=>tab(false)
-$('clear').onclick=()=>{if(confirm('현재 구성의 장비와 지정 빈 공간을 모두 비울까요?'))commit({...r,items:[]})}
-$('reset').onclick=()=>{if(confirm('현재 구성을 24U 예제로 바꿀까요?')){commit(example());tab(false);mode(false)}}
+$('clear').onclick=()=>{if(confirm('선택한 RACK의 장비와 지정 빈 공간을 모두 비울까요?'))commit({...r,items:[]})}
+$('reset').onclick=()=>{if(confirm('선택한 RACK을 24U 예제로 바꿀까요?')){commit(example());tab(false);mode(false)}}
 function download(blob,filename){
  const link=document.createElement('a')
  link.href=URL.createObjectURL(blob);link.download=filename
@@ -127,12 +176,13 @@ function download(blob,filename){
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 $('save').onclick=()=>{
- download(new Blob([JSON.stringify(r)],{type:'application/json'}),'AV-Rack-'+r.units+'U.json')
+ download(new Blob([JSON.stringify(project)],{type:'application/json'}),'AV-Rack-'+(project.racks.length===1?r.units+'U':project.racks.length+'-RACKs')+'.json')
  toast('편집용 JSON 파일은 폴더 버튼으로 다시 열 수 있습니다.')
 }
 // Freeze the live SVG including its viewBox before starting the asynchronous image decode.
 async function previewPng(view){
  const svg=view.cloneNode(true)
+ svg.querySelectorAll('[data-selection]').forEach(el=>el.remove())
  const {width,height}=svg.viewBox.baseVal
  if(!(width>0&&height>0))throw Error('Empty preview')
  const scale=Math.min(3072,Math.max(2048,3*Math.max(view.clientWidth,view.clientHeight)))/Math.max(width,height)
@@ -156,7 +206,7 @@ async function previewPng(view){
 }
 $('png').onclick=async()=>{
  const button=$('png')
- const filename='AV-Rack-'+r.units+'U-'+(iso?'3D':'front')+'-'+$('zoomLevel').textContent.replace('%','pct')+'.png'
+ const filename='AV-Rack-'+(project.racks.length===1?r.units+'U':project.racks.length+'-RACKs')+'-'+(iso?'3D':'front')+'-'+$('zoomLevel').textContent.replace('%','pct')+'.png'
  button.disabled=true
  try{
   download(await previewPng($('view')),filename)
@@ -168,9 +218,8 @@ $('open').onclick=()=>$('project').click()
 $('project').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
  e.target.value=''
- try{if(file.size>40000000)throw Error();const next=JSON.parse(await file.text())
- if(check(next))throw Error()
- if(confirm('현재 구성을 선택한 파일로 바꿀까요?'))commit(next)
+ try{if(file.size>40000000)throw Error();const next=parseProject(JSON.parse(await file.text()))
+ if(confirm('현재 전체 RACK 구성을 선택한 파일로 바꿀까요?')){setProject(next);zoom.reset(true);tab(false)}
  }catch{toast('저장한 Rack Studio 구성 파일을 선택하세요.')}
 }
 function mode(value){
@@ -186,7 +235,7 @@ function mode(value){
  }
  frame=requestAnimationFrame(tick);render()
 }
-$('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').onclick=()=>mode(iso)
+$('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').onclick=()=>zoom.reset(true)
 $('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
 let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,libraryRequest=0,spaceMode=false,spaceReturnCad=false
 const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
@@ -222,7 +271,7 @@ function syncSpaceControls(){
  $('cad').disabled=spaceMode;$('libraryTab').disabled=spaceMode
  $('saveLibrary').disabled=spaceMode
  const e=r.items[editing]
- txt('title',e?(spaceMode?'지정 빈 공간 수정':'장비 수정'):'장비 추가')
+ txt('title','RACK '+(project.active+1)+' · '+(e?(spaceMode?'지정 빈 공간 수정':'장비 수정'):'장비 추가'))
  txt('commit',e?'변경 적용':spaceMode?'빈 공간 추가':'랙에 배치')
  $('del').hidden=!e
  txt('del',isSpace(e)?'지정 해제':'삭제')

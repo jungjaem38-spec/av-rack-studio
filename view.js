@@ -155,37 +155,70 @@ function facade(r,scale){
  return box(-241,y,482,43.2,i%2?'#202c3d':'#243246')+line(-221,y,221,y,'#465366',1.4)+repeat(2,j=>RAIL_HOLES.map(offset=>`<g class="rail-hole">${box((j?1:-1)*RAIL_PITCH/2-HOLE_SIZE/2,y+offset-HOLE_SIZE/2,HOLE_SIZE,HOLE_SIZE,'#090f18')}</g>`).join(''))+((scale*44>8||i%2===1||i===0)&&edge>=26?label(-241-edge/2,y+22,i+1,Math.min(33,edge*.7),r.finish==='silver'?'#253b52':'#d0dbeb'):'')
  })+r.items.map((e,i)=>e.kind==='space'?'':panel(e,i)).join('')+'</g>'
 }
-export function draw(svg,r,angle,dims,pitch=angle===0?0:15){
- const W=svg.clientWidth,H=svg.clientHeight
- if(!W||!H)return
+// Common scene scale: all cabinets use the same pixels/mm and share the floor.
+export function sceneLayout(racks,W,H,angle,dims,pitch,active=0){
  const a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),sn=Math.abs(s),cs=Math.abs(c)
- const elevation=pitch*Math.PI/180,tilt=Math.sin(elevation),v=Math.cos(elevation),absTilt=Math.abs(tilt),w=r.width,d=r.depth,h=r.height,p=r.stature*10
- const rw=w*cs+d*sn,rd=w*sn+d*cs,rh=h*v+rd*absTilt
- const extra=r.person?p*.46:0
- const headroom=dims?80:54
- const k=Math.min((H-headroom-43)/Math.max(rh,r.person?p:0),(W-(dims?78:35))/(rw+extra))
- const cx=(W+extra*k)/2-(dims?9:0),base=H-43
- const X=rw*k/2,Y=rh*k,L=cx-X,R=cx+X,T=base-Y
+ const elevation=pitch*Math.PI/180,tilt=Math.sin(elevation),v=Math.cos(elevation),absTilt=Math.abs(tilt)
+ const chosen=racks[active]||racks[0],p=chosen.stature*10,showPerson=chosen.person
+ const boxes=racks.map(r=>{
+  const rw=r.width*cs+r.depth*sn,rd=r.width*sn+r.depth*cs,rh=r.height*v+rd*absTilt
+  return {r,rw,rd,rh}
+ })
+ const maxH=Math.max(...boxes.map(b=>b.rh),showPerson?p:0,1)
+ const maxW=Math.max(...boxes.map(b=>b.rw),1)
+ const personSpace=showPerson?p*.48:0,margin=dims?42:24,gap=dims?54:26
+ const k=Math.max(.001,Math.min(Math.max(40,H-115)/maxH,Math.max(40,W-2*margin)/(maxW+(racks.length===1?personSpace:0))))
+ const cellWidth=b=>Math.max(b.rw*k,dims?174:116)
+ const span=boxes.reduce((n,b)=>n+cellWidth(b),0)+gap*(boxes.length-1)+personSpace*k
+ const width=Math.max(W,span+margin*2),base=H-65
+ let x=(width-span)/2+personSpace*k
+ const bounds=boxes.map((b,i)=>{
+  const cell=cellWidth(b),left=x+(cell-b.rw*k)/2,right=left+b.rw*k,cx=(left+right)/2,top=base-b.rh*k
+  x+=cell+gap
+  return {...b,i,left,right,cx,top,bottom:base}
+ })
+ return {width,height:H,k,base,bounds,c,s,sn,tilt,v,absTilt,p,showPerson,personX:bounds[0].left-personSpace*k*.53,active,dims}
+}
+function rackArt(scene,b){
+ const {k,base,c,s,sn,tilt,v,absTilt,dims,active}=scene, {r,rw,rd,rh,cx,left:L,right:R,top:T,i}=b
+ const w=r.width,d=r.depth,h=r.height
  const project=(x,y,z)=>[cx+k*(x*c+z*s),base+k*(y*v+tilt*(x*s-z*c)-absTilt*rd/2)]
- let out=defs.replace('</defs>',roomDefs+'</defs>')+room(W,H,base)
- const shadow=(x,y,rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#shade)"/>`
- out+=shadow(cx,base-absTilt*rd*k*.4,X*1.55,Math.max(14,absTilt*rd*k*.9))
- const pc=L-k*p*.252
- if(r.person)out+=shadow(pc,base,k*p*.2,10)+`<g transform="translate(${pc} ${base-p*k}) scale(${p*k/576} ${p*k/576})">${person}</g>`+pill(Math.max(37,pc),base+21,r.stature+' cm')
  const plane=(x,y,z,ux,uz,vx,vy,vz,html)=>{
- const [px,py]=project(x,y,z)
- return `<g transform="matrix(${k*(ux*c+uz*s)},${k*tilt*(ux*s-uz*c)},${k*(vx*c+vz*s)},${k*(vy*v+tilt*(vx*s-vz*c))},${px},${py})">${html}</g>`
+  const [px,py]=project(x,y,z)
+  return `<g transform="matrix(${k*(ux*c+uz*s)},${k*tilt*(ux*s-uz*c)},${k*(vx*c+vz*s)},${k*(vy*v+tilt*(vx*s-vz*c))},${px},${py})">${html}</g>`
  }
- if(sn>.001&&v>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-13,r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,i=>box(55,60+i*12,Math.max(d-110,15),5,'#16212e')))
+ // The full projected cabinet and label are clickable, including empty slots.
+ let out=`<g data-rack="${i}" aria-label="RACK ${i+1}, ${r.units}U">`
+ out+=`<rect x="${L-8}" y="${T-8}" width="${R-L+16}" height="${base-T+16}" rx="6" fill="transparent" pointer-events="all"/>`
+ if(i===active)out+=`<rect data-selection="true" x="${L-7}" y="${T-7}" width="${R-L+14}" height="${base-T+14}" rx="6" fill="#3a74e6" fill-opacity=".06" stroke="#2b65db" stroke-width="1.8" stroke-dasharray="5 3" pointer-events="none"/>`
+ if(sn>.001&&v>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-13,r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,j=>box(55,60+j*12,Math.max(d-110,15),5,'#16212e')))
  if(c>.001&&v>.001)out+=plane(0,0,-d/2,1,0,0,1,0,facade(r,k))
  else if(c<-.001&&v>.001)out+=plane(-w/2,-h,d/2,1,0,0,1,0,box(0,0,w,h-12,'url(#shell)')+box(30,40,w-60,h-100,'url(#mesh)'))
  if(tilt>.001)out+=plane(-w/2,-h,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#d6dee8':'#56667b')+box(40,32,w-80,d-64,'url(#mesh)'))
- if(tilt<-.001)out+=plane(-w/2,0,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#abb8c7':'#273240')+box(20,20,w-40,d-40,'#384656')+repeat(2,i=>repeat(2,j=>box(i?w-62:18,j?d-62:18,44,44,'#151e2b',7))))
+ if(tilt<-.001)out+=plane(-w/2,0,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#abb8c7':'#273240')+box(20,20,w-40,d-40,'#384656')+repeat(2,j=>repeat(2,l=>box(j?w-62:18,l?d-62:18,44,44,'#151e2b',7))))
  const fmt=n=>n.toLocaleString('en-US')+' mm'
  if(dims){
- const dim=(x,y,len,t,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot})">`+line(0,0,len,0)+line(0,-5,0,5)+line(len,-5,len,5)+pill(len/2,0,t,true)+'</g>'
- if(absTilt<.001&&sn<.001){out+=dim(L,T-18,X*2,fmt(w));out+=dim(R+19,base,h*k,fmt(h),-90)}
- else {out+=pill(cx,T-18,'W '+w+' × D '+d+' mm',true);out+=pill(cx,base+21,'H '+h+' mm',true)}
+  const dim=(x,y,len,t,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot})">`+line(0,0,len,0)+line(0,-5,0,5)+line(len,-5,len,5)+pill(len/2,0,t,true)+'</g>'
+  if(absTilt<.001&&sn<.001){out+=dim(L,T-18,(R-L),fmt(w));out+=dim(R+19,base,h*k,fmt(h),-90)}
+  else {out+=pill(cx,T-18,'W '+w+' × D '+d+' mm',true);out+=pill(cx,base+18,'H '+h+' mm',true)}
  }
- svg.innerHTML=out
+ const caption='RACK '+(i+1)+' · '+r.units+'U'
+ // Keep a minimum spacing between labels even when the cabinet itself is narrow.
+ const labelW=Math.max(74,caption.length*7.1+16)
+ out+=`<g data-rack-label="${i}" transform="translate(${cx} ${base+42})">`+box(-labelW/2,-11,labelW,22,i===active?'#2b65db':'#ffffff',6)+label(0,0,caption,12,i===active?'white':'#435064')+'</g>'
+ return out+'</g>'
 }
+export function drawRacks(svg,racks,active,angle,dims,pitch=angle===0?0:15){
+ const W=svg.clientWidth,H=svg.clientHeight
+ if(!W||!H||!racks.length)return null
+ const scene=sceneLayout(racks,W,H,angle,dims,pitch,active)
+ const {width,height,base,k,bounds,p,showPerson,personX,absTilt}=scene
+ let out=defs.replace('</defs>',roomDefs+'</defs>')+room(width,height,base)
+ const shadow=(x,y,rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#shade)"/>`
+ bounds.forEach(b=>{out+=shadow(b.cx,base-absTilt*b.rd*k*.4,b.rw*k*.775,Math.max(14,absTilt*b.rd*k*.9))})
+ if(showPerson)out+=shadow(personX,base,k*p*.2,10)+`<g transform="translate(${personX} ${base-p*k}) scale(${p*k/576} ${p*k/576})">${person}</g>`+pill(Math.max(37,personX),base+21,(racks[active]||racks[0]).stature+' cm')
+ out+=bounds.map(b=>rackArt(scene,b)).join('')
+ svg.innerHTML=out
+ return scene
+}
+export function draw(svg,r,angle,dims,pitch=angle===0?0:15){return drawRacks(svg,[r],0,angle,dims,pitch)}
