@@ -243,3 +243,17 @@ button{touch-action:manipulation}
 #capacity .legend{flex-wrap:wrap}
 #editor form>.tabs{gap:2px}
 #editor form>.tabs button{font-size:clamp(10px,2.9vw,13px);padding:0 3px}
+
+#deviceFields{border:0;padding:0;margin:0;min-width:0}
+#deviceFields.mutedFields{opacity:.43;filter:saturate(.35)}
+#deviceFields.mutedFields button,#deviceFields.mutedFields input,#deviceFields.mutedFields select{cursor:not-allowed}
+.deviceNameHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px}
+.deviceNameHead>label{margin:0}
+.deviceNameHead .spaceToggle{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;cursor:pointer;padding:2px 0}
+#spaceToggle{width:17px;height:17px;margin:0;accent-color:var(--blue);flex:none;cursor:pointer}
+#deviceFields>#name{margin:0 0 6px}
+#editor form>.tabs button:disabled{opacity:.45;cursor:not-allowed}
+#rows .reservedGap{border-color:#d0dbe7;background:#f5f8fc}
+#rows .reservedGap .editItem,#rows .reservedGap b{color:#6b7c92}
+#rows .reservedGap .gapMark{background:#d0dbe7;border-color:#b6c5d6}
+#rows .gapRow .up:not(:disabled),#rows .gapRow .down:not(:disabled){background:#edf3fd}

@@ -69,21 +69,17 @@
 </dialog>
 <dialog id="editor"><form id="form">
 <div class="line"><h2 id="title">장비 추가</h2><button type="button" id="close" aria-label="닫기">×</button></div>
-<div class="tabs"><button type="button" class="on" id="manual">직접 입력</button><button type="button" id="cad">DWG 가져오기</button><button type="button" id="libraryTab">라이브러리</button><button type="button" id="spaceTab">빈 공간</button></div>
-<section id="spaceEditor" hidden>
-<p class="hint">장비를 넣지 않을 U 구간을 지정합니다. 공간에 실제 패널이나 장비를 표시하지 않습니다.</p>
-<div class="pair"><label>빈 공간 크기 (U)<select id="spaceU"></select></label><label>시작 위치 (아래부터)<select id="spaceStart"></select></label></div>
-<p id="spaceCheck" role="status"></p>
-<div class="line"><button type="button" id="removeSpace" hidden>지정 해제</button><button type="button" id="applySpace" class="primary">빈 공간 추가</button></div>
-</section>
+<div class="tabs"><button type="button" class="on" id="manual">직접 입력</button><button type="button" id="cad">DWG 가져오기</button><button type="button" id="libraryTab">라이브러리</button></div>
 <section id="deviceLibrary" hidden><label>저장 장비 검색<input id="librarySearch" type="search" placeholder="장비명, 제조사, 모델명"></label><p class="hint">장비를 선택하면 입력값을 불러옵니다. 이 브라우저에 저장됩니다.</p><div id="libraryRows" aria-live="polite"></div></section>
 <div id="editorFields">
+<div class="deviceNameHead"><label for="name">장비명</label><label class="spaceToggle"><input type="checkbox" id="spaceToggle">빈 공간</label></div>
+<fieldset id="deviceFields" aria-label="장비 정보">
+<input id="name" required maxlength="55" placeholder="예) 4채널 파워 앰프" aria-label="장비명">
 <div id="importer" hidden>
 <label class="drop">DWG 파일 선택<input id="file" type="file" accept=".dwg"></label>
 <p id="cadinfo" role="status">전면도 한 개가 있는 DWG를 선택하세요. 최대 15MB까지 이 기기에서만 처리합니다.</p>
 <div id="drawing" hidden><img alt="DWG 전면도" id="drawingImg"><label>도면 단위<select id="scale"><option value="">선택</option><option value="1">mm</option><option value="10">cm</option><option value="1000">m</option><option value="25.4">인치</option><option value="304.8">피트</option></select></label></div>
 </div>
-<label>장비명<input id="name" required maxlength="55" placeholder="예) 4채널 파워 앰프"></label>
 <div class="pair"><label>제조사<input id="maker" maxlength="50"></label><label>모델명<input id="model" maxlength="55" list="knownModels" autocomplete="off"><datalist id="knownModels"></datalist></label></div>
 <div class="swatchHead">장비 색상</div><div id="palette" role="group" aria-label="장비 색상"></div>
 <section id="photos" aria-label="장비 전면 이미지">
@@ -102,6 +98,7 @@
 <label>높이 (mm)<input id="eh" required type="number" min="1" max="3000" step="any"></label>
 <label>깊이 (mm)<input id="ed" required type="number" min="1" max="2000" step="any"></label>
 </div>
+</fieldset>
 <div class="pair"><label>사용 공간 (U)<input required id="eu" type="number" min="1"></label><label>시작 위치 (아래부터)<input required id="start" type="number" min="1"></label></div>
 <p id="check" role="status"></p><p id="libraryStatus" role="status"></p><button id="saveLibrary" type="button" class="wide">라이브러리에 저장</button><div class="line"><button id="del" type="button">삭제</button><button type="submit" class="primary" id="commit">랙에 배치</button></div></div>
 </form></dialog>

@@ -63,7 +63,7 @@ function render(){
   button.type='button';button.className='editItem'
   name.textContent=device?e.name:(e?'지정 빈 공간 ':'빈 공간 ')+size+'U'
   loc.textContent=(size>1?low+'–'+high:low)+'U'
-  label.append(loc,name)
+  label.append(name,loc)
   if(device){button.append(mark(e),label);button.onclick=()=>edit(i)}
   else{
    row.className=e?'gapRow reservedGap':'gapRow'
@@ -71,14 +71,15 @@ function render(){
    button.onclick=()=>openSpace(i??-1,low,high)
   }
   row.append(button)
-  if(e)for(const step of [-1,1]){
+  for(const step of [-1,1]){
    const move=document.createElement('button'),up=step<0
    move.type='button';move.className=up?'up':'down'
    move.title=up?'위 구간과 교환':'아래 구간과 교환'
    move.setAttribute('aria-label',name.textContent+' '+loc.textContent+' '+move.title)
    move.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>'
-   move.disabled=!order[pos+step]
-   move.onclick=()=>reorder(i,step)
+   const adjacent=order[pos+step]
+   move.disabled=!adjacent
+   move.onclick=()=>{if(!adjacent)return;if(e)reorder(i,step);else if(adjacent.e)reorder(adjacent.i,-step)}
    row.append(move)
   }
   $('rows').append(row)
@@ -187,72 +188,81 @@ function mode(value){
 }
 $('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').onclick=()=>mode(iso)
 $('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
-let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,libraryRequest=0,spaceMode=false,spaceEditing=-1
+let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,libraryRequest=0,spaceMode=false,spaceReturnCad=false
 const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
 const extras=equipment($,verify,toast)
 function method(use){
- cancel();cad=use;libraryMode=false;spaceMode=false;libraryRequest++;$('spaceEditor').hidden=true;$('spaceTab').classList.remove('on');$('deviceLibrary').hidden=true;$('editorFields').hidden=false;$('libraryTab').classList.remove('on');$('photos').hidden=cad
+ if(spaceMode&&use)return
+ cancel();cad=use;libraryMode=false;libraryRequest++;$('deviceLibrary').hidden=true;$('editorFields').hidden=false;$('libraryTab').classList.remove('on');$('photos').hidden=cad
  $('manual').classList.toggle('on',!cad);$('cad').classList.toggle('on',cad);$('importer').hidden=!cad
  $('drawing').hidden=!cad||!pic
  $('file').value='';txt('cadinfo',pic?'저장한 전면도입니다. 새 도면을 선택하면 교체됩니다.':'전면도 한 개가 있는 DWG를 선택하세요. 최대 15MB까지 이 기기에서만 처리합니다.')
  $('scale').disabled=!geom;verify()
 }
-function edit(i,preferredStart){
- if(isSpace(r.items[i]))return openSpace(i,r.items[i].start,r.items[i].start+r.items[i].u-1)
- editing=i;spaceEditing=-1;spaceMode=false
- for(const id of ['manual','cad','libraryTab'])$(id).disabled=false
- $('spaceTab').disabled=i>=0
- const e=r.items[i];pic=e?.pic;geom=null;$('libraryStatus').textContent='';$('librarySearch').value=''
- txt('title',e?'장비 수정':'장비 추가');txt('commit',e?'변경 적용':'랙에 배치');$('del').hidden=!e
- const values={name:'',model:'',maker:'',ew:e?.w??482.6,eh:e?.h??44,ed:e?.d??Math.min(300,r.inner),eu:e?.u??1,start:e?.start??preferredStart??(stats(r).first||1)}
- for(const id in values)$(id).value=e?.[id]??values[id]
- $('start').max=$('eu').max=r.units
- if(pic)$('drawingImg').src=pic
- extras.begin(e,r.items);$('scale').value='';method(!!pic);$('editor').showModal()
+function syncSpaceControls(){
+ $('spaceToggle').checked=spaceMode
+ $('deviceFields').disabled=spaceMode
+ $('deviceFields').classList.toggle('mutedFields',spaceMode)
+ $('cad').disabled=spaceMode;$('libraryTab').disabled=spaceMode
+ $('saveLibrary').disabled=spaceMode
+ const e=r.items[editing]
+ txt('title',e?(spaceMode?'지정 빈 공간 수정':'장비 수정'):'장비 추가')
+ txt('commit',e?'변경 적용':spaceMode?'빈 공간 추가':'랙에 배치')
+ $('del').hidden=!e
+ txt('del',isSpace(e)?'지정 해제':'삭제')
 }
-function showSpace(index=-1,low=stats(r).first||1,size=1){
- cancel();spaceMode=true;libraryMode=false;libraryRequest++;spaceEditing=index
- $('editorFields').hidden=true;$('deviceLibrary').hidden=true;$('spaceEditor').hidden=false
- for(const id of ['manual','cad','libraryTab']){
-  $(id).classList.remove('on');$(id).disabled=index>=0
- }
- $('spaceTab').classList.add('on')
- txt('title',index>=0?'지정 빈 공간 수정':'장비 추가')
- $('removeSpace').hidden=index<0
- txt('applySpace',index>=0?'변경 적용':'빈 공간 추가')
- for(const id of ['spaceU','spaceStart']){
-  $(id).replaceChildren(...Array.from({length:r.units},(_,i)=>new Option((i+1)+'U',i+1)))
- }
- $('spaceU').value=Math.max(1,Math.min(r.units,size));$('spaceStart').value=Math.max(1,Math.min(r.units,low))
- verifySpace()
+function setSpaceMode(enabled){
+ if(enabled){
+  spaceReturnCad=cad;cancel();extras.end()
+  if(cad||libraryMode)method(false)
+  spaceMode=true;txt('libraryStatus','')
+ }else spaceMode=false
+ syncSpaceControls()
+ if(!enabled&&spaceReturnCad){spaceReturnCad=false;method(true)}else verify()
+}
+function edit(i,preferredStart,preferredU){
+ editing=i;spaceMode=false;spaceReturnCad=false;libraryMode=false
+ const e=r.items[i],device=isSpace(e)?undefined:e
+ pic=device?.pic;geom=null;$('libraryStatus').textContent='';$('librarySearch').value=''
+ const values={name:'',model:'',maker:'',ew:device?.w??482.6,eh:device?.h??44,ed:device?.d??Math.min(300,r.inner),eu:e?.u??preferredU??1,start:e?.start??preferredStart??(stats(r).first||1)}
+ for(const id in values)$(id).value=device?.[id]??values[id]
+ $('start').max=$('eu').max=r.units
+ syncSpaceControls()
+ if(pic)$('drawingImg').src=pic
+ extras.begin(device,r.items);$('scale').value='';method(!!pic)
+ if(isSpace(e))setSpaceMode(true)
+ $('editor').showModal()
 }
 function openSpace(index,low,high){
- edit(-1,low)
- showSpace(index,low,high-low+1)
+ edit(index,low,high-low+1)
+ if(index<0)setSpaceMode(true)
+}
+function currentSpacePlan(){
+ let source=r
+ if(editing>=0&&!isSpace(r.items[editing])){
+  source={...r,items:r.items.map((e,i)=>i===editing?{kind:'space',name:'빈 공간',start:e.start,u:e.u}:e)}
+ }
+ return planSpace(source,editing,val('start'),val('eu'))
 }
 function verifySpace(){
- const low=val('spaceStart'),u=val('spaceU'),plan=planSpace(r,spaceEditing,low,u)
- $('applySpace').disabled=!!plan.error
- $('spaceCheck').style.color=plan.error?'#b44c34':'#226a57'
- txt('spaceCheck',plan.error||('U'+low+' ~ U'+(low+u-1)+' · 빈 공간 '+u+'U'+(plan.moved?' · 위쪽 '+plan.moved+'개 구간을 이동합니다.':' · 기존 위치 유지')))
+ const low=val('start'),u=val('eu'),plan=currentSpacePlan()
+ const converting=editing>=0&&!isSpace(r.items[editing])
+ $('commit').disabled=!!plan.error
+ $('check').style.color=plan.error?'#b44c34':'#226a57'
+ txt('check',plan.error||('U'+low+' ~ U'+(low+u-1)+' · 빈 공간 '+u+'U'+(plan.moved?' · 위쪽 '+plan.moved+'개 구간을 이동합니다.':' · 기존 위치 유지')+(converting?' · 기존 장비를 빈 공간으로 변경합니다.':'')))
  return plan
 }
-$('spaceTab').onclick=()=>showSpace()
-$('spaceU').onchange=$('spaceStart').onchange=verifySpace
-$('applySpace').onclick=()=>{
- const plan=verifySpace()
- if(plan.error)return
- if(commit(plan.next)){$('editor').close();tab(true);toast('지정 빈 공간을 적용했습니다.')}
-}
-$('removeSpace').onclick=()=>{
- if(spaceEditing<0||!isSpace(r.items[spaceEditing]))return
- if(commit({...r,items:r.items.filter((_,i)=>i!==spaceEditing)})){$('editor').close();tab(true);toast('지정 빈 공간을 해제했습니다.')}
-}
+$('spaceToggle').onchange=()=>setSpaceMode($('spaceToggle').checked)
 $('add').onclick=()=>edit(-1)
 $('close').onclick=()=>$('editor').close()
 $('editor').onclose=()=>{libraryRequest++;cancel();extras.end()}
-$('manual').onclick=()=>method(false);$('cad').onclick=()=>method(true)
-$('del').onclick=()=>{if(confirm('이 장비를 랙에서 뺄까요?')){commit({...r,items:r.items.filter((_,i)=>i!==editing)});$('editor').close()}}
+$('manual').onclick=()=>{if(!spaceMode)method(false)};$('cad').onclick=()=>{if(!spaceMode)method(true)}
+$('del').onclick=()=>{
+ if(editing<0)return
+ const gap=isSpace(r.items[editing])
+ if(!gap&&!confirm('이 장비를 랙에서 뺄까요?'))return
+ if(commit({...r,items:r.items.filter((_,i)=>i!==editing)})){$('editor').close();tab(true);if(gap)toast('지정 빈 공간을 해제했습니다.')}
+}
 function template(){
  const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:val('eu'),d:val('ed')}
  if(cad&&pic)e.pic=pic
@@ -265,7 +275,7 @@ function proposal(){
  return {...r,items}
 }
 async function showLibrary(){
- spaceMode=false;$('spaceEditor').hidden=true;$('spaceTab').classList.remove('on')
+ if(spaceMode)return
  libraryMode=true;cancel();const token=++libraryRequest
  $('editorFields').hidden=true;$('deviceLibrary').hidden=false
  $('manual').classList.remove('on');$('cad').classList.remove('on');$('libraryTab').classList.add('on')
@@ -302,6 +312,7 @@ function loadTemplate(e){
 $('libraryTab').onclick=showLibrary
 $('librarySearch').oninput=showLibrary
 $('saveLibrary').onclick=async()=>{
+ if(spaceMode)return
  const button=$('saveLibrary'),e=template()
  const err=extras.loading()||busy?'이미지 처리 완료 후 저장하세요.':cad&&!pic?'DWG를 선택하세요.':validateTemplate(e)
  if(err){txt('libraryStatus',err);return}
@@ -313,10 +324,11 @@ $('saveLibrary').onclick=async()=>{
   extras.remember(cad)
   txt('libraryStatus','라이브러리에 저장했습니다.');toast('장비를 라이브러리에 저장했습니다.')
  }catch{txt('libraryStatus','저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.')}
- finally{button.disabled=false}
+ finally{button.disabled=spaceMode}
 }
 function verify(){
- if(spaceMode||libraryMode)return false
+ if(libraryMode)return false
+ if(spaceMode)return !verifySpace().error
  const err=!cad&&extras.loading()?'사진을 처리하고 있습니다.':busy?'도면 처리 중입니다.':cad&&!pic?'DWG를 선택하거나 직접 입력을 이용하세요.':check(proposal())
  $('commit').disabled=!!err;$('check').style.color=err?'#b44c34':'#226a57'
  txt('check',err||('U'+val('start')+' ~ U'+(val('start')+val('eu')-1)+' · 깊이 여유 '+ +(r.inner-val('ed')).toFixed(1)+' mm'))
@@ -330,12 +342,22 @@ function position(){
  const first=stats(r,editing,val('eu')).first
  if(editing<0&&first)$('start').value=first
 }
-$('form').oninput=e=>{if(spaceMode||libraryMode)return;if(e.target.id==='eh')suggest();if(e.target.id==='eu')position();verify()}
-$('form').onsubmit=e=>{e.preventDefault();if(!spaceMode&&!libraryMode&&verify()&&commit(proposal())){
- extras.remember(cad);$('editor').close();tab(true)
- if(iso)redraw()
- toast('랙에 적용했습니다.')
-}}
+$('form').oninput=e=>{
+ if(libraryMode||e.target.id==='spaceToggle')return
+ if(!spaceMode){if(e.target.id==='eh')suggest();if(e.target.id==='eu')position()}
+ verify()
+}
+$('form').onsubmit=e=>{
+ e.preventDefault();if(libraryMode)return
+ if(spaceMode){
+  const plan=verifySpace()
+  if(!plan.error&&commit(plan.next)){$('editor').close();tab(true);toast('지정 빈 공간을 적용했습니다.')}
+ }else if(verify()&&commit(proposal())){
+  extras.remember(cad);$('editor').close();tab(true)
+  if(iso)redraw()
+  toast('랙에 적용했습니다.')
+ }
+}
 function measure(){
  if(!geom)return
  const unit=val('scale')
