@@ -70,7 +70,7 @@
 <dialog id="editor"><form id="form">
 <div class="line"><h2 id="title">장비 추가</h2><button type="button" id="close" aria-label="닫기">×</button></div>
 <div class="tabs"><button type="button" class="on" id="manual">직접 입력</button><button type="button" id="cad">DWG 가져오기</button><button type="button" id="libraryTab">라이브러리</button></div>
-<section id="deviceLibrary" hidden><label>저장 장비 검색<input id="librarySearch" type="search" placeholder="장비명, 제조사, 모델명"></label><p class="hint">장비를 선택하면 입력값을 불러옵니다. 이 브라우저에 저장됩니다.</p><div id="libraryRows" aria-live="polite"></div></section>
+<section id="deviceLibrary" hidden><label>저장 장비 검색<input id="librarySearch" type="search" placeholder="장비명, 제조사, 모델명"></label><p class="hint" id="libraryHint">선택하면 가장 아래쪽의 연속 빈 공간에 즉시 배치합니다.</p><p id="libraryPlacementStatus" role="status" hidden></p><div id="libraryRows" aria-live="polite"></div></section>
 <div id="editorFields">
 <div class="deviceNameHead"><label for="name">장비명</label><label class="spaceToggle"><input type="checkbox" id="spaceToggle">빈 공간</label></div>
 <fieldset id="deviceFields" aria-label="장비 정보">

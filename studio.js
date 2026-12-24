@@ -1,4 +1,4 @@
-import {templates, templateKey, compareTemplates, validateTemplate} from './library.js'
+import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement} from './library.js'
 import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
 import {draw,frontPreview} from './view.js'
@@ -295,6 +295,8 @@ async function showLibrary(){
  libraryMode=true;cancel();const token=++libraryRequest
  $('editorFields').hidden=true;$('deviceLibrary').hidden=false
  $('manual').classList.remove('on');$('cad').classList.remove('on');$('libraryTab').classList.add('on')
+ txt('libraryHint',editing<0?'장비를 선택하면 가장 아래쪽의 연속 빈 공간에 즉시 배치합니다.':'장비를 선택하면 현재 위치의 장비를 즉시 교체합니다. 위치 및 용량이 맞아야 합니다.')
+ $('libraryPlacementStatus').hidden=true
  txt('libraryRows','라이브러리를 불러오는 중…')
  try{
   const entries=await templates('all')
@@ -308,7 +310,7 @@ async function showLibrary(){
    row.className='libraryRow';load.type=remove.type='button';load.className='libraryLoad'
    name.textContent=e.name;spec.textContent=[e.maker,e.model,e.u+'U',e.w+' × '+e.h+' × '+e.d+' mm'].filter(Boolean).join(' · ')
    if(e.photo||e.pic||e.type){const img=document.createElement('img');img.src=e.photo||e.pic||frontPreview(e);img.alt='';load.append(img)}else load.append(mark(e))
-   info.append(name,spec);load.append(info);load.onclick=()=>loadTemplate(e)
+   info.append(name,spec);load.append(info);load.title=editing<0?'즉시 배치':'현재 위치의 장비 교체';load.onclick=()=>loadTemplate(e)
    remove.textContent='삭제';remove.setAttribute('aria-label',e.name+' 라이브러리에서 삭제')
    remove.onclick=async()=>{if(!confirm(e.name+'을(를) 라이브러리에서 삭제할까요? 실장된 장비는 유지됩니다.'))return
     try{await templates('delete',id);if(libraryMode)showLibrary()}catch{toast('라이브러리 삭제에 실패했습니다.')}
@@ -318,12 +320,19 @@ async function showLibrary(){
  }catch{if(token===libraryRequest)txt('libraryRows','브라우저 저장소를 사용할 수 없습니다.')}
 }
 function loadTemplate(e){
- blankDraft=null;pic=e.pic;geom=null
- for(const [id,value] of Object.entries({name:e.name,maker:e.maker,model:e.model,ew:e.w,eh:e.h,ed:e.d,eu:e.u}))$(id).value=value
- if(pic)$('drawingImg').src=pic
- $('scale').value='';extras.begin(e,r.items);method(!!pic)
- if(editing<0)position()
- txt('libraryStatus','라이브러리에서 불러왔습니다. 배치 위치를 확인하세요.');verify()
+ if(!libraryMode||!$('editor').open)return
+ const plan=planTemplatePlacement(r,e,editing)
+ if(plan.error){
+  $('libraryPlacementStatus').hidden=false
+  $('libraryPlacementStatus').style.color='#b44c34'
+  txt('libraryPlacementStatus',plan.error)
+  return
+ }
+ if(!commit(plan.next))return
+ libraryMode=false;libraryRequest++
+ $('editor').close();tab(true)
+ const {start,u,name}=plan.item
+ toast(name+' · '+start+(u>1?'–'+(start+u-1):'')+'U에 적용했습니다.')
 }
 $('libraryTab').onclick=showLibrary
 $('librarySearch').oninput=showLibrary

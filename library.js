@@ -1,4 +1,4 @@
-import {check,example} from './model.js'
+import {check,example,stats,isSpace} from './model.js'
 const normal=s=>s.trim().normalize('NFKC').toLowerCase().replace(/\s+/g,' ')
 export const templateKey=e=>JSON.stringify([e.name,e.maker,e.model].map(normal))
 const collator=new Intl.Collator(['ko','en'],{numeric:true,sensitivity:'base',ignorePunctuation:false})
@@ -10,6 +10,22 @@ export function compareTemplates(a,b){
 export function validateTemplate(device){
  const rack={...example(),units:60,height:3000,depth:2000,inner:2000,items:[{...device,start:1}]}
  return check(rack)
+}
+// Direct placement uses the stored template, not the editor's current draft or photo cache.
+// Existing rows are replaced only in their original position; new rows use the lowest available contiguous U.
+export function planTemplatePlacement(r,device,index=-1){
+ const fail=error=>({error})
+ if(!device||isSpace(device))return fail('등록된 장비 정보가 올바르지 않습니다.')
+ const invalid=validateTemplate(device)
+ if(invalid)return fail(invalid)
+ if(device.d>r.inner)return fail('장비 깊이가 실장 가능 깊이 범위를 벗어납니다.')
+ if(index!==-1&&(!Number.isInteger(index)||index<0||index>=r.items.length))return fail('수정할 장비가 존재하지 않습니다.')
+ const start=index<0?stats(r,-1,device.u).first:r.items[index].start
+ if(!start)return fail(device.u+'U를 연속으로 배치할 수 있는 빈 공간이 없습니다.')
+ const items=r.items.slice(),item={...device,start}
+ items[index<0?items.length:index]=item
+ const next={...r,items},error=check(next)
+ return error?fail(error):{next,item,error:''}
 }
 let opening
 function database(){
