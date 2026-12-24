@@ -62,7 +62,8 @@ export const frontPresets=[
  {type:'controller',name:'통합제어 장비',u:1},
  {type:'sequencer-blue',name:'순차전원 공급기 (청색 디지털형)',u:2},
  {type:'surge',name:'서지 보호기',u:1},
- {type:'switch8-rack',name:'8포트 네트워크 허브 (랙형)',u:1}
+ {type:'switch8-rack',name:'8포트 네트워크 허브 (랙형)',u:1},
+ ...Array.from({length:8},(_,i)=>({type:'blank-'+(i+1),name:'공판넬 '+(i+1)+'U',u:i+1,blank:true}))
 ]
 const presetMap=new Map(frontPresets.map(p=>[p.type,p]))
 const safeText=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
@@ -113,20 +114,25 @@ function presetArt(type){
  return {s,w,h}
 }
 export function frontFace(e,w=Math.min(482.6,e.w),h=e.u*44.45-2){
- const mid=h/2
+ const mid=h/2,blank=!!presetMap.get(e.type)?.blank&&!e.photo&&!e.pic
  let s=box(0,0,w,h,'url(#face)',2)
  if(e.color)s+=box(0,0,w,h,e.color,2)+`<rect width="${w}" height="${h}" fill="#101a2e" opacity=".23"/>`
  if(e.photo||e.pic)s+=`<image href="${e.photo||e.pic}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`
- else if(e.type&&presetMap.has(e.type)){
+ else if(blank){
+  // A single opaque plate, independent of the rack's individual U grid.
+  s=box(0,0,w,h,e.color||'#202326',2)+line(2,1,w-2,1,'#697078',.8)+line(2,h-1,w-2,h-1,'#101215',1.4)
+ }else if(e.type&&presetMap.has(e.type)){
   const art=presetArt(e.type)
   s+=`<g transform="scale(${w/art.w} ${h/art.h})">${art.s}</g>`
  }else{
   const name=String(e.name||'').slice(0,25)
   s+=label(w/2,mid,safeText(name),Math.min(25,h*.46,w/(name.length+3)),'#eaf3ff')+dot(w*.91,mid,Math.min(3,w*.03),'#2be0c0')
  }
- if(e.color)s+=box(0,0,Math.min(14,w),h,e.color)+box(0,h-4,w,4,e.color)
+ if(e.color&&!blank)s+=box(0,0,Math.min(14,w),h,e.color)+box(0,h-4,w,4,e.color)
  if(e.photo||e.pic)return s
- const fasteners=fastenerCenters(w,h,e.u)
+ const outer=fastenerCenters(w,h,e.u)
+ // The 1U example has a single center fastener on either ear; taller plates use four.
+ const fasteners=blank&&e.u===1&&outer.length?[ [w/2-RAIL_PITCH/2,mid],[w/2+RAIL_PITCH/2,mid] ]:outer
  return s+fasteners.map(([x,y])=>`<g class="rack-fastener">${dot(x,y,4,'#0d1722')}${dot(x,y,2.7,'#8390a0')}${line(x-1.4,y,x+1.4,y,'#344151',.8)}${line(x,y-1.4,x,y+1.4,'#344151',.8)}</g>`).join('')
 }
 export function frontPreview(e){

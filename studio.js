@@ -190,7 +190,23 @@ $('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').oncl
 $('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
 let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,libraryRequest=0,spaceMode=false,spaceReturnCad=false
 const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
-const extras=equipment($,verify,toast)
+let blankDraft=null
+const extras=equipment($,verify,toast,applyPreset)
+function applyPreset(preset){
+ const ids=['name','ew','eh','ed','eu','start']
+ if(preset.blank){
+  if(!blankDraft)blankDraft={before:Object.fromEntries(ids.map(id=>[id,$(id).value])),auto:{}}
+  const name=$('name').value.trim()
+  if(!name||/^공판넬\s+[1-8]U$/i.test(name))$('name').value=preset.name
+  $('ew').value=482.6;$('eh').value=(preset.u*44.45-2).toFixed(2);$('ed').value=2;$('eu').value=preset.u
+  position()
+  blankDraft.auto=Object.fromEntries(ids.map(id=>[id,$(id).value]))
+ }else if(blankDraft){
+  // When browsing away from a blank panel, restore only fields still holding its automatic values.
+  for(const id of ids)if($(id).value===blankDraft.auto[id])$(id).value=blankDraft.before[id]
+  blankDraft=null
+ }
+}
 function method(use){
  if(spaceMode&&use)return
  cancel();cad=use;libraryMode=false;libraryRequest++;$('deviceLibrary').hidden=true;$('editorFields').hidden=false;$('libraryTab').classList.remove('on');$('photos').hidden=cad
@@ -221,7 +237,7 @@ function setSpaceMode(enabled){
  if(!enabled&&spaceReturnCad){spaceReturnCad=false;method(true)}else verify()
 }
 function edit(i,preferredStart,preferredU){
- editing=i;spaceMode=false;spaceReturnCad=false;libraryMode=false
+ editing=i;spaceMode=false;spaceReturnCad=false;libraryMode=false;blankDraft=null
  const e=r.items[i],device=isSpace(e)?undefined:e
  pic=device?.pic;geom=null;$('libraryStatus').textContent='';$('librarySearch').value=''
  const values={name:'',model:'',maker:'',ew:device?.w??482.6,eh:device?.h??44,ed:device?.d??Math.min(300,r.inner),eu:e?.u??preferredU??1,start:e?.start??preferredStart??(stats(r).first||1)}
@@ -302,7 +318,7 @@ async function showLibrary(){
  }catch{if(token===libraryRequest)txt('libraryRows','브라우저 저장소를 사용할 수 없습니다.')}
 }
 function loadTemplate(e){
- pic=e.pic;geom=null
+ blankDraft=null;pic=e.pic;geom=null
  for(const [id,value] of Object.entries({name:e.name,maker:e.maker,model:e.model,ew:e.w,eh:e.h,ed:e.d,eu:e.u}))$(id).value=value
  if(pic)$('drawingImg').src=pic
  $('scale').value='';extras.begin(e,r.items);method(!!pic)

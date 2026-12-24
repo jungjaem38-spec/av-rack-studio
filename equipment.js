@@ -99,7 +99,7 @@ async function panelPhoto(file){
  throw Error()
 }
 
-export function equipment($,verify,toast){
+export function equipment($,verify,toast,onPreset=()=>{}){
  const palette=$('palette'),buttons=[]
  let color,photo,items=[],pending=false,serial=0,chosen=false,excluded=false,deviceType=''
  const presetButtons=[]
@@ -110,7 +110,11 @@ export function equipment($,verify,toast){
  }
  $('basicImageTab').onclick=()=>faceTab(false)
  $('actualImageTab').onclick=()=>faceTab(true)
+ let blankHeading=false
  for(const preset of frontPresets){
+  if(preset.blank&&!blankHeading){
+   const heading=document.createElement('p');heading.textContent='공판넬';heading.className='presetHeading';$('presetGrid').append(heading);blankHeading=true
+  }
   const button=document.createElement('button'),image=document.createElement('img'),title=document.createElement('span')
   button.type='button';button.className='presetOption';button.setAttribute('aria-label',preset.name)
   image.src=frontPreview({type:preset.type,w:482.6,u:preset.u,name:preset.type?'':'DEVICE'})
@@ -118,6 +122,7 @@ export function equipment($,verify,toast){
   button.append(image,title);$('presetGrid').append(button);presetButtons.push([preset,button])
   button.onclick=()=>{
    end();deviceType=preset.type;photo=null;chosen=true;excluded=true;$('photoFile').value=''
+   onPreset(preset)
    show('기본 이미지가 선택되었습니다. 실제 사진을 올리면 교체됩니다.')
   }
  }

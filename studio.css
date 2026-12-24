@@ -257,3 +257,5 @@ button{touch-action:manipulation}
 #rows .reservedGap .editItem,#rows .reservedGap b{color:#6b7c92}
 #rows .reservedGap .gapMark{background:#d0dbe7;border-color:#b6c5d6}
 #rows .gapRow .up:not(:disabled),#rows .gapRow .down:not(:disabled){background:#edf3fd}
+
+#presetGrid .presetHeading{grid-column:1/-1;font-size:12px;font-weight:700;color:#53667f;margin:6px 2px 1px;padding:5px 0 1px;border-top:1px solid #d9e2ee}
