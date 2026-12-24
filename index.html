@@ -48,6 +48,7 @@
 <section class="card preview">
 <div class="bar"><h2><span class="live"></span>실장 미리보기</h2><div class="segments"><button id="front" class="on" data-icon="front">정면</button><button id="iso" data-icon="cube">3D</button></div></div>
 <div class="rackManage"><div class="rackManageHead"><strong>RACK <span id="rackCount"></span></strong><button type="button" id="rackRemove" title="선택한 RACK 삭제" aria-label="선택한 RACK 삭제">−</button><button type="button" id="rackAdd" title="빈 RACK 추가" aria-label="빈 RACK 추가">+</button></div><div id="rackStrip" role="group" aria-label="편집할 RACK 선택"></div></div>
+<div class="rackCopyBar"><span id="rackClipboardStatus" role="status">복사된 구성 없음</span><div class="rackCopyButtons"><button type="button" id="rackCopy">구성 복사하기</button><button type="button" id="rackPaste" disabled>구성 붙여넣기</button></div></div>
 <div id="scene">
 <div class="over"><span id="tag"></span><div class="viewTools"><button id="dims" data-icon="measure" class="on" aria-pressed="true">치수</button><button id="fit" data-icon="reset">전체 보기</button></div></div>
 <svg id="view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="전체 랙과 사람 미리보기. RACK을 탭하거나 클릭하여 선택"></svg>

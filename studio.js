@@ -2,15 +2,18 @@ import {templates, templateKey, compareTemplates, validateTemplate, planTemplate
 import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
 import {drawRacks,frontPreview} from './view.js'
-import {MAX_RACKS,newProject,parseProject,selected,selectRack,replaceRack,appendRack,deleteRack} from './project.js'
+import {MAX_RACKS,newProject,parseProject,selected,selectRack,replaceRack,appendRack,deleteRack,copyRack,pasteRack} from './project.js'
 import {example,check,stats,segments,isSpace,deviceCount,moveDevice,planSpace} from './model.js'
 const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s
 const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 0 0 1-1 1H4zM3 11h18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',settings:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',plus:'M12 4v16M4 12h16',front:'M5 3h14v18H5zM5 9h14M5 15h14',cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',measure:'M3 6v12M21 6v12M3 12h18M8 9v3M16 9v3'}
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${icons[b.dataset.icon]}"/></svg>`))
 $('open').setAttribute('aria-label','구성 불러오기')
 let project=newProject(),r=selected(project),scene=null,angle=0,pitch=0,iso=false,dims=true,toastTimer,frame
+let rackClipboard=null
 const key='av-rack-studio-v1:'+new URL('./',import.meta.url).pathname
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved){project=parseProject(saved);r=selected(project)}}catch{}
+const clipboardKey=key+':rack-copy'
+try{const saved=JSON.parse(sessionStorage.getItem(clipboardKey));if(saved&&!check(saved))rackClipboard=saved}catch{}
 function toast(msg){txt('toast',msg);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
 function persist(){
  try{localStorage.setItem(key,JSON.stringify(project));txt('status','이 브라우저에 자동 저장되었습니다.')}catch{txt('status','자동 저장 공간이 부족합니다. 구성 저장으로 파일을 받으세요.')}
@@ -59,6 +62,23 @@ function renderRackStrip(){
  txt('rackCount',project.racks.length+'개')
  $('rackAdd').disabled=project.racks.length>=MAX_RACKS
  $('rackRemove').disabled=project.racks.length<=1
+ renderClipboard()
+}
+function renderClipboard(){
+ $('rackPaste').disabled=!rackClipboard
+ txt('rackClipboardStatus',rackClipboard?'복사됨 · '+rackClipboard.units+'U · 장비 '+deviceCount(rackClipboard)+'대':'복사된 구성 없음')
+}
+$('rackCopy').onclick=()=>{
+ rackClipboard=copyRack(project)
+ try{sessionStorage.setItem(clipboardKey,JSON.stringify(rackClipboard))}catch{}
+ renderClipboard();toast('RACK '+(project.active+1)+' 구성을 복사했습니다.')
+}
+$('rackPaste').onclick=()=>{
+ const result=pasteRack(project,rackClipboard)
+ if(result.error)return toast(result.error)
+ if(r.items.length&&!confirm('RACK '+(project.active+1)+'의 기존 장비와 지정 빈 공간을 복사한 구성으로 교체할까요? 랙 규격도 함께 변경됩니다.'))return
+ setProject(result.project);tab(true);zoom.reveal(project.active)
+ toast('RACK '+(project.active+1)+'에 '+r.units+'U 구성을 붙여넣었습니다.')
 }
 $('rackAdd').onclick=()=>{
  const result=appendRack(project)

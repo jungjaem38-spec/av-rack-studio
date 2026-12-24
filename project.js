@@ -25,3 +25,14 @@ export function deleteRack(p){
  const racks=p.racks.filter((_,i)=>i!==p.active)
  return {project:{...p,racks,active:Math.min(p.active,racks.length-1)},error:''}
 }
+
+// A copied configuration is a detached snapshot, never a reference to the source rack.
+export function copyRack(p){
+ return JSON.parse(JSON.stringify(selected(p)))
+}
+export function pasteRack(p,snapshot){
+ if(!snapshot||typeof snapshot!=='object')return {error:'먼저 RACK 구성을 복사하세요.'}
+ const error=check(snapshot)
+ if(error)return {error}
+ return replaceRack(p,JSON.parse(JSON.stringify(snapshot)))
+}

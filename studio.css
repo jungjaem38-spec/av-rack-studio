@@ -282,3 +282,10 @@ button{touch-action:manipulation}
 #view.rotate [data-rack]{cursor:grab}
 #view.rotate:active [data-rack]{cursor:grabbing}
 @media(max-width:480px){.rackManage{gap:6px;flex-wrap:wrap}.rackManageHead{justify-content:flex-start}.rackManageHead button{width:35px;height:35px}#rackStrip{flex:1 1 100%}#rackStrip button{height:34px}#guide{max-width:65%;line-height:1.3}}
+
+.rackCopyBar{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin:0 0 10px}
+#rackClipboardStatus{font-size:12px;color:#61728b}
+.rackCopyButtons{display:flex;gap:6px;margin-left:auto}
+.rackCopyButtons button{height:32px;padding:0 10px;font-size:12px;border-radius:8px}
+#rackPaste:not(:disabled){background:#edf3ff;color:#285ac1;border-color:#c7d8fa}
+@media(max-width:480px){.rackCopyBar{gap:5px}.rackCopyButtons{margin-left:0}.rackCopyButtons button{height:35px}}
