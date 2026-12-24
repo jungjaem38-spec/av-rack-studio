@@ -1,9 +1,9 @@
 const base=new URL('./',self.location.href).pathname
 const prefix='av-rack@'+base+'|'
-const version=prefix+'mobile-13'
+const version=prefix+'mobile-14'
 const at=p=>base+p.slice(1)
 const shell = ['/', '/app.webmanifest','/rack-192.png','/rack-512.png','/rack-maskable.png',
-  '/install.js','/studio.js','/model.js','/view.js','/zoom.js','/equipment.js','/library.js','/studio.css','/about.html']
+  '/install.js','/studio.js','/model.js','/view.js','/catalog.js','/zoom.js','/equipment.js','/library.js','/studio.css','/about.html']
 const cad = ['/reader.js','/dist/libredwg-web.js','/wasm/libredwg-web.js','/wasm/libredwg-web.wasm']
 self.addEventListener('install', event => event.waitUntil((async()=>{
   const cache = await caches.open(version)

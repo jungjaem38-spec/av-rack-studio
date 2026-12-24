@@ -1,3 +1,5 @@
+import {frontPresets,catalogArt} from './catalog.js'
+export {frontPresets} from './catalog.js'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 // EIA-310 universal spacing: 1U = 44.45 mm, 3 holes on each post.
 // Center offsets from the top of each U: 6.35, 22.225, 38.10 mm.
@@ -49,23 +51,6 @@ function pill(x,y,text,dark=false){
  return box(x-width/2,y-10,width,20,dark?'#243143':'#ffffff',6)+label(x,y,text,12.5,dark?'#ffffff':'#435064')
 }
 // Generic, unbranded AV panels. Dimensions of these illustrations are independent of the device's entered dimensions.
-export const frontPresets=[
- {type:'',name:'기본 패널',u:1},
- {type:'amp',name:'파워 앰프',u:2},
- {type:'rx',name:'무선마이크 수신기',u:1},
- {type:'switch',name:'네트워크 허브',u:1},
- {type:'video',name:'비디오 스위처',u:3},
- {type:'dsp',name:'오디오 DSP / 프로세서',u:1},
- {type:'audio-io',name:'오디오 I/O Box (랙형)',u:3},
- {type:'sequencer',name:'순차전원 공급기',u:2},
- {type:'distributor',name:'전원 분배기',u:2},
- {type:'matrix',name:'비디오 매트릭스',u:2},
- {type:'controller',name:'통합제어 장비',u:1},
- {type:'sequencer-blue',name:'순차전원 공급기 (청색 디지털형)',u:2},
- {type:'surge',name:'서지 보호기',u:1},
- {type:'switch8-rack',name:'8포트 네트워크 허브 (랙형)',u:1},
- ...Array.from({length:8},(_,i)=>({type:'blank-'+(i+1),name:'공판넬 '+(i+1)+'U',u:i+1,blank:true}))
-]
 const presetMap=new Map(frontPresets.map(p=>[p.type,p]))
 const safeText=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
 function presetArt(type){
@@ -126,6 +111,7 @@ function presetArt(type){
   s+=repeat(8,i=>{const x=140+i*26;return box(x,14,22,18,'#a1a7a8',1)+box(x+2,16,18,14,'#101619',1)+box(x+7,26,8,4,'#a1a7a8')+repeat(4,j=>box(x+4+j*4,16,1,4,'#aa955d'))+led(x+7,10,i%3?'#80d39c':'#c3c96a')+label(x+11,36,i+1,6,'#b9c5cb')})
   s+=label(357,mid,'LINK',5,'#abb7c3')+led(357,mid+8,'#71dba0')
  }
+ else s=catalogArt(type,h)
  return {s,w,h}
 }
 export function frontFace(e,w=Math.min(482.6,e.w),h=e.u*44.45-2){
