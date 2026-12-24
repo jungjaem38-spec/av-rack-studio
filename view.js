@@ -56,6 +56,7 @@ export const frontPresets=[
  {type:'switch',name:'네트워크 허브',u:1},
  {type:'video',name:'비디오 스위처',u:3},
  {type:'dsp',name:'오디오 DSP / 프로세서',u:1},
+ {type:'audio-io',name:'오디오 I/O Box (랙형)',u:3},
  {type:'sequencer',name:'순차전원 공급기',u:2},
  {type:'distributor',name:'전원 분배기',u:2},
  {type:'matrix',name:'비디오 매트릭스',u:2},
@@ -79,6 +80,20 @@ function presetArt(type){
  else if(type==='rx') s=repeat(2,j=>`<g transform="translate(${j*218+25} 0)">`+knob(27)+box(55,7,113,h-14,'#091b2a',2)+box(60,10,101,h-20,'#2877a1')+label(106,mid,j?'624.500':'615.200',14,'#bcfaff')+dot(188,mid,4,'#5ef8b9')+'</g>')
  else if(type==='video') s=box(21,8,440,h-16,'#202732',5)+screen(53,33,105,59)+repeat(3,j=>button(31,34+j*22,10,10,j===0?'#9bd5b8':'#afb9c4'))+knob(189,53,19)+button(172,82,14,12)+button(191,82,14,12)+repeat(9,j=>repeat(5,i=>box(221+i*44+(j%2)*5,15+j*11,35,5,'#0b1119',2)))+label(105,18,'VIDEO PROCESSOR',10,'#afbac7')
  else if(type==='dsp') s=label(43,mid,'DSP',13,'#dce6ef')+repeat(5,j=>{const x=77+j*66;return box(x,6,59,h-12,'#323d4f',3)+label(x+29,10,j<3?'IN':'OUT',6,'#c0cada')+repeat(3,k=>repeat(4,i=>led(x+10+i*13,17+k*8,k===0?'#e36d70':k===1?'#72cfa2':'#d6b05d')))})+repeat(4,j=>led(421+j*9,mid,j<2?'#80d2a3':'#83b8e9'))+label(441,mid+10,'STATUS',6,'#c0cada')
+ else if(type==='audio-io'){
+  // Generic 3U stagebox: 24 XLR inputs, 12 XLR outputs and digital link section.
+  const xlr=(x,y,input)=>dot(x,y,12.5,'#10151d')+dot(x,y,11,'#68737f')+dot(x,y,9.6,'#171e27')+
+   repeat(3,i=>{const a=(i*120-90)*Math.PI/180;return dot(x+4.5*Math.cos(a),y+4.5*Math.sin(a),input?1.9:1.65,input?'#05080d':'#a0aab5')})+
+   (input?box(x-3,y-12,6,3,'#87919d',1):dot(x,y+7,1.2,'#67717e'))
+  const bank=(x,y,w,h)=>box(x,y,w,h,'#7d8793',3)+box(x+1,y+1,w-2,h-2,'#262e38',2)
+  s=box(20,5,442,h-10,'#171e27',3)+box(24,7,434,2,'#4c5764')
+  s+=label(75,14,'AUDIO I/O',10,'#d0d9e2')+label(200,14,'MIC / LINE IN',8,'#aebbc8')+label(351,14,'LINE OUT',8,'#aebbc8')
+  s+=bank(26,21,255,104)+bank(285,21,132,104)+bank(421,21,35,104)
+  s+=repeat(24,i=>{const x=42+(i%8)*32,y=45+Math.floor(i/8)*33;return xlr(x,y,true)+label(x,y-15,i+1,6,'#d4dde7')})
+  s+=repeat(12,i=>{const x=302+(i%4)*32,y=45+Math.floor(i/4)*33;return xlr(x,y,false)+label(x,y-15,i+1,6,'#d4dde7')})
+  s+=repeat(3,i=>{const y=32+i*30;return label(438.5,y-4,['LINK','EXP','CTRL'][i],5.5,'#c5cdd8')+box(427,y,23,22,'#8793a1',2)+box(429,y+2,19,18,'#101720',2)+box(433,y+5,11,9,'#343f4e',1)+repeat(4,j=>box(434+j*2.5,y+6,1,4,'#bdad73'))+led(447,y+3,i===0?'#81e1a6':'#647984')})
+  s+=label(438.5,122,'PWR',5,'#aab7c5')+led(451,122,'#75df9e')
+ }
  else if(type==='sequencer') s=box(22,9,438,h-18,'#63717c',3)+repeat(2,j=>button(36+j*26,mid-8,17,20,'#283541')+led(44+j*26,mid+2,'#e98b77'))+screen(92,mid-19,81,38)+label(132,mid-7,'221 V',14,'#f27766')+label(132,mid+10,'2.4 A',10,'#f27766')+repeat(8,j=>{const x=183+j*26;return box(x,20,22,h-40,'#76838c',2)+label(x+11,32,j+1,8,'#dfe7eb')+button(x+5,mid+2,12,16,'#283541')+led(x+11,mid+7,'#e48072')})+button(401,mid+7,14,14,'#31587d')+knob(441,mid,10)
  else if(type==='distributor') s=box(20,10,442,h-20,'#18222f',4)+led(40,mid-6,'#8ed9ff')+label(40,mid+10,'PWR',7,'#aeb7c4')+repeat(7,j=>{const x=80+j*53;return knob(x,mid+4,12)+label(x,mid-16,j+1,8,'#aeb7c4')})
  else if(type==='matrix') s=box(20,8,442,h-16,'#1a2532',4)+screen(168,13,146,h-26)+box(175,19,132,7,'#296a86')+repeat(5,j=>box(175,30+j*7,34,4,'#285266'))+repeat(5,j=>repeat(11,i=>box(216+i*8,31+j*7,5,4,(i+j)%3?'#244452':'#46c3aa')))+label(241,h-7,'MATRIX',8,'#a8b7c6')+repeat(3,j=>led(425+j*10,mid,'#7ddbaf'))
