@@ -1,4 +1,5 @@
-import {stats} from './model.js'
+import {stats,segments,isSpace,deviceCount} from './model.js'
+export {segments} from './model.js'
 import {frontPresets,frontPreview} from './view.js'
 
 const shades=[['기본','#354355'],['파랑','#2865cf'],['청록','#008477'],['초록','#3f883f'],['주황','#df7827'],['빨강','#ca4053'],['보라','#8654cd']]
@@ -9,29 +10,18 @@ export function mark(e){
  return el
 }
 const span=(a,b)=>a===b?a+'U':a+'–'+b+'U'
-export function segments(r){
- const rows=[]
- let high=r.units
- for(const e of [...r.items].sort((a,b)=>b.start-a.start)){
-  const top=e.start+e.u-1
-  if(top<high)rows.push({low:top+1,high})
-  rows.push({low:e.start,high:top,e})
-  high=e.start-1
- }
- if(high)rows.push({low:1,high})
- return rows
-}
-export function details($,r,edit){
- const {used,max}=stats(r)
+export function details($,r,edit,openSpace){
+ const {used,max,reserved,available}=stats(r)
  const modal=$('layout'),plan=$('rackPlan')
  $('layoutTitle').textContent=r.units+'U RACK 구성'
- $('rackInfo').textContent='폭 '+r.width+' × 깊이 '+r.depth+' × 높이 '+r.height+' mm\n장비 '+r.items.length+'대 · 사용 '+used+'U · 여유 '+(r.units-used)+'U\n최대 연속 공간 '+max+'U · 실장 깊이 '+r.inner+' mm'
+ $('rackInfo').textContent='폭 '+r.width+' × 깊이 '+r.depth+' × 높이 '+r.height+' mm\n장비 '+deviceCount(r)+'대 · 사용 '+used+'U · 여유 '+(r.units-used)+'U'+(reserved?' (지정 '+reserved+'U · 배치 가능 '+available+'U)':'')+'\n최대 연속 배치 가능 '+max+'U · 실장 깊이 '+r.inner+' mm'
  plan.replaceChildren()
- for(const {low,high,e} of segments(r)){
-  const row=document.createElement(e?'button':'div'),place=document.createElement('b'),info=document.createElement('span')
+ for(const {low,high,e,i} of segments(r)){
+  const row=document.createElement('button'),place=document.createElement('b'),info=document.createElement('span')
+  row.type='button'
   place.textContent=span(low,high)
   row.append(place)
-  if(e){
+  if(e&&!isSpace(e)){
    const model=document.createElement('small'),spec=document.createElement('small')
    info.textContent=e.name
    model.textContent=[e.maker,e.model].filter(Boolean).join(' ')
@@ -43,10 +33,11 @@ export function details($,r,edit){
     img.src=e.photo||e.pic||frontPreview(e);img.alt='장비 전면';info.append(img)
    }
    row.append(mark(e),info)
-   row.onclick=()=>{modal.close();edit(r.items.indexOf(e))}
+   row.onclick=()=>{modal.close();edit(i)}
   }else{
-   info.textContent='빈 공간 '+(high-low+1)+'U'
-   row.append(info)
+   info.textContent=(e?'지정 빈 공간 ':'빈 공간 ')+(high-low+1)+'U'
+   row.className=e?'detailGap reservedGap':'detailGap';row.append(info)
+   row.onclick=()=>{modal.close();openSpace(i??-1,low,high)}
   }
   plan.append(row)
  }

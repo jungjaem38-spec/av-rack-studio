@@ -115,7 +115,7 @@ function facade(r,scale){
  +`<g transform="translate(0 ${-b})">`+repeat(r.units,i=>{
  const y=-44.45*(i+1)
  return box(-241,y,482,43.2,i%2?'#202c3d':'#243246')+line(-221,y,221,y,'#465366',1.4)+repeat(2,j=>RAIL_HOLES.map(offset=>`<g class="rail-hole">${box((j?1:-1)*RAIL_PITCH/2-HOLE_SIZE/2,y+offset-HOLE_SIZE/2,HOLE_SIZE,HOLE_SIZE,'#090f18')}</g>`).join(''))+((scale*44>8||i%2===1||i===0)&&edge>=26?label(-241-edge/2,y+22,i+1,Math.min(33,edge*.7),r.finish==='silver'?'#253b52':'#d0dbeb'):'')
- })+r.items.map(panel).join('')+'</g>'
+ })+r.items.map((e,i)=>e.kind==='space'?'':panel(e,i)).join('')+'</g>'
 }
 export function draw(svg,r,angle,dims,pitch=angle===0?0:15){
  const W=svg.clientWidth,H=svg.clientHeight

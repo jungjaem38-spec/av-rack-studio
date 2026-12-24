@@ -222,3 +222,24 @@ button{touch-action:manipulation}
 #presetGrid .presetOption span{font-size:11px;line-height:1.2;word-break:keep-all;text-align:center}
 #presetGrid .presetOption[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:#edf3ff;color:#2858bb}
 #presetGrid .presetOption:hover{border-color:#91a8d7}
+
+#rows .gapRow{border-style:dashed;background:#f5f7fa;border-color:#cbd5e2}
+#rows .gapRow .editItem{color:#5a6d85}
+#rows .gapRow b{color:#61748d}
+#rows .reservedGap{border-color:#a7b9d4;background:#edf3fb}
+#rows .reservedGap .editItem,#rows .reservedGap b{color:#345d90}
+#rows .gapMark{display:block;flex:0 0 6px;height:32px;border:1px dashed #9aabbe;border-radius:3px}
+#rows .reservedGap .gapMark{background:#a7b9d4;border-style:solid}
+#rows .editItem{min-width:0;height:auto;min-height:46px}
+#rows .editItem>span{min-width:0}
+#rows .editItem>span>span{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+#rackPlan .detailGap{border:1px dashed #ced9e7;border-radius:9px;background:#f7f9fc;color:#5a6b82;font-size:14px}
+#rackPlan .reservedGap{background:#edf3fb;border-color:#a7b9d4}
+#rackPlan .detailGap b{color:#62748a}
+#spaceCheck{margin:12px 0;line-height:1.5;font-size:13px}
+#spaceEditor .hint{line-height:1.55;margin-bottom:14px}
+#applySpace{flex:1}
+#removeSpace{color:#bf3852}
+#capacity .legend{flex-wrap:wrap}
+#editor form>.tabs{gap:2px}
+#editor form>.tabs button{font-size:clamp(10px,2.9vw,13px);padding:0 3px}
