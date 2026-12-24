@@ -59,7 +59,10 @@ export const frontPresets=[
  {type:'sequencer',name:'순차전원 공급기',u:2},
  {type:'distributor',name:'전원 분배기',u:2},
  {type:'matrix',name:'비디오 매트릭스',u:2},
- {type:'controller',name:'통합제어 장비',u:1}
+ {type:'controller',name:'통합제어 장비',u:1},
+ {type:'sequencer-blue',name:'순차전원 공급기 (청색 디지털형)',u:2},
+ {type:'surge',name:'서지 보호기',u:1},
+ {type:'switch8-rack',name:'8포트 네트워크 허브 (랙형)',u:1}
 ]
 const presetMap=new Map(frontPresets.map(p=>[p.type,p]))
 const safeText=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
@@ -79,6 +82,34 @@ function presetArt(type){
  else if(type==='distributor') s=box(20,10,442,h-20,'#18222f',4)+led(40,mid-6,'#8ed9ff')+label(40,mid+10,'PWR',7,'#aeb7c4')+repeat(7,j=>{const x=80+j*53;return knob(x,mid+4,12)+label(x,mid-16,j+1,8,'#aeb7c4')})
  else if(type==='matrix') s=box(20,8,442,h-16,'#1a2532',4)+screen(168,13,146,h-26)+box(175,19,132,7,'#296a86')+repeat(5,j=>box(175,30+j*7,34,4,'#285266'))+repeat(5,j=>repeat(11,i=>box(216+i*8,31+j*7,5,4,(i+j)%3?'#244452':'#46c3aa')))+label(241,h-7,'MATRIX',8,'#a8b7c6')+repeat(3,j=>led(425+j*10,mid,'#7ddbaf'))
  else if(type==='controller') s=box(21,6,440,h-12,'#1a2430',3)+box(36,mid-8,15,16,'#090f19',1)+box(39,mid-5,9,8,'#9caaba')+box(58,mid-6,15,8,'#080d15',2)+repeat(4,j=>led(108,10+j*8,j===2?'#e7b766':'#68ce9f'))+repeat(4,j=>{const x=145+j*78;return label(x+14,9,['SERIAL','RELAY','IR','I/O'][j],7,'#aeb9c6')+repeat(4,i=>led(x+i*10,mid+1,(i+j)%3?'#8496a9':'#e9b66d'))+repeat(4,i=>box(x-2+i*10,mid+8,5,3,'#596778',1))})
+ else if(type==='sequencer-blue'){
+  // Digital 8-channel power sequencer: blue interface, red readout and front AC outlet.
+  s=box(20,7,442,h-14,'#151c26',4)+box(26,9,430,3,'#414e60',1)
+  s+=label(131,19,'POWER SEQUENCER',10,'#d1d9e4')
+  s+=box(60,29,310,40,'#225fae',2)+box(64,32,302,2,'#498cdb')
+  s+=repeat(2,i=>box(73,37+i*13,16,9,'#0d1724',1)+box(75,39+i*13,12,3,'#b9cfe2',1))
+  s+=box(102,35,45,28,'#080c13',2)+label(124.5,49,'214',15,'#ec6258')+label(124,65,'V',7,'#dceaff')
+  s+=button(156,40,13,10,'#172a47')+button(156,54,13,8,'#172a47')
+  s+=repeat(8,i=>{const x=183+i*20;return label(x,36,i+1,7,'#c9ddf4')+led(x,43,i<6?'#9ce0ba':'#647b97')+dot(x,56,6.2,'#172a43')+dot(x,56,4.3,'#a8c2e1')})
+  s+=box(348,37,12,24,'#16263d',1)+dot(354,43,3,'#76d1a6')
+  s+=dot(415,mid+2,23,'#0a1017')+dot(415,mid+2,19,'#17202a')+dot(409,mid-1,3.4,'#070b11')+dot(422,mid-1,3.4,'#070b11')+box(411,mid+10,8,3,'#66707b',1)+label(415,12,'AC OUT',8,'#b9c1cb')
+ }
+ else if(type==='surge'){
+  // Low-profile black surge protection panel with outlet, status lamps and rocker.
+  s=box(20,5,442,h-10,'#171d24',2)+box(24,6,434,2,'#3d4650')
+  s+=box(43,9,26,24,'#0b1118',2)+box(47,11,18,20,'#242b35',1)+box(49,14,3,7,'#070b12')+box(60,14,3,7,'#070b12')+dot(55.5,25,2,'#080d13')
+  s+=label(224,mid-3,'SURGE',17,'#e0e4e9')+label(224,mid+11,'POWER PROTECTION',6,'#9da9b6')
+  s+=repeat(2,j=>label(329,15+j*13,j?'FAULT':'PROTECT',6,'#abb5c0')+led(354,15+j*13,j?'#bda16a':'#7be2a6')+led(370,15+j*13,j?'#8c9da3':'#c16e6e'))
+  s+=box(399,8,27,h-16,'#0a1017',3)+box(404,11,17,h-22,'#202832',2)+label(412.5,16,'I',8,'#b4bec8')+label(412.5,27,'O',8,'#b4bec8')+led(438,mid,'#67c99d')
+ }
+ else if(type==='switch8-rack'){
+  // Compact 8-port switch mounted in a full-width rack shelf with extended ears.
+  s=box(20,4,442,h-8,'#171e28',2)
+  s+=box(22,6,91,h-12,'#242c36',1)+box(369,6,91,h-12,'#242c36',1)+line(112,7,112,h-7,'#111820',2)+line(370,7,370,h-7,'#111820',2)
+  s+=box(116,5,250,h-10,'#5d6470',2)+box(118,9,246,h-18,'#232a31',1)+box(120,10,242,2,'#727c86')+led(130,mid,'#83dca2')
+  s+=repeat(8,i=>{const x=140+i*26;return box(x,14,22,18,'#a1a7a8',1)+box(x+2,16,18,14,'#101619',1)+box(x+7,26,8,4,'#a1a7a8')+repeat(4,j=>box(x+4+j*4,16,1,4,'#aa955d'))+led(x+7,10,i%3?'#80d39c':'#c3c96a')+label(x+11,36,i+1,6,'#b9c5cb')})
+  s+=label(357,mid,'LINK',5,'#abb7c3')+led(357,mid+8,'#71dba0')
+ }
  return {s,w,h}
 }
 export function frontFace(e,w=Math.min(482.6,e.w),h=e.u*44.45-2){
