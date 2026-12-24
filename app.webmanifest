@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "AV Rack Studio",
+  "short_name": "Rack Studio",
+  "description": "영상·음향 장비를 랙에 배치하고 실제 크기와 남은 공간을 확인합니다.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef3fa",
+  "theme_color": "#eef3fa",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./rack-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./rack-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./rack-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

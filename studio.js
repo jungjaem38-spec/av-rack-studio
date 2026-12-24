@@ -1,0 +1,278 @@
+import {mountZoom} from './zoom.js'
+import {equipment,details,mark} from './equipment.js'
+import {draw} from './view.js'
+import {example,check,stats,topDown,moveDevice} from './model.js'
+const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s
+const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 0 0 1-1 1H4zM3 11h18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',settings:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',plus:'M12 4v16M4 12h16',front:'M5 3h14v18H5zM5 9h14M5 15h14',cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',measure:'M3 6v12M21 6v12M3 12h18M8 9v3M16 9v3'}
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${icons[b.dataset.icon]}"/></svg>`))
+$('open').setAttribute('aria-label','구성 불러오기')
+let r=example(),angle=0,iso=false,dims=true,toastTimer,frame
+const key='av-rack-studio-v1:'+new URL('./',import.meta.url).pathname
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&!check(saved))r=saved}catch{}
+function toast(msg){txt('toast',msg);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
+function commit(next){
+ const err=check(next)
+ if(err){toast(err);render();return false}
+ r=next
+ try{localStorage.setItem(key,JSON.stringify(r));txt('status','이 브라우저에 자동 저장되었습니다.')}catch{txt('status','자동 저장 공간이 부족합니다. 구성 저장으로 파일을 받으세요.')}
+ render();return true
+}
+const redraw=()=>draw($('view'),r,angle,dims)
+const zoom=mountZoom($,{
+ is3d:()=>iso,
+ rotate:delta=>{cancelAnimationFrame(frame);angle+=delta;redraw()},
+ pick:index=>edit(index)
+})
+new ResizeObserver(()=>{redraw();zoom.resize()}).observe($('view'))
+$('details').onclick=()=>details($,r,edit)
+const preset=[12,18,24,32,36,42]
+for(const n of preset){
+ const button=document.createElement('button')
+ button.textContent=n+'U';button.onclick=()=>changeUnits(n);$('sizes').append(button)
+}
+const fields=['width','depth','height','inner','finish','stature']
+function reorder(index,step){
+ const next=moveDevice(r,index,step)
+ if(next===r||!commit(next))return
+ const row=$('rows').querySelector('[data-item="'+index+'"]')
+ row.classList.add('moved')
+ const control=row.querySelector(step<0?'.up':'.down')
+ const focus=control.disabled?row.querySelector('.editItem'):control
+ focus.focus({preventScroll:true})
+ row.scrollIntoView({block:'nearest',inline:'nearest'})
+ txt('moved',next.items[index].name+' '+row.querySelector('b').textContent+'로 이동했습니다.')
+}
+function render(){
+ fields.forEach(id=>$(id).value=r[id])
+ $('units').value=r.units+'U';$('person').checked=r.person;$('range').value=r.stature
+ $('range').disabled=$('stature').disabled=!r.person
+ $('height').min=Math.ceil(r.units*44.45+45);$('inner').max=r.depth
+ txt('rail',Number((r.units*44.45).toFixed(2)).toLocaleString('en-US')+' mm')
+ txt('tag',r.units+'U');txt('count',r.items.length)
+ ;[...$('sizes').children].forEach((b,i)=>b.classList.toggle('on',preset[i]===r.units))
+ const {used,max}=stats(r),pct=+(100*used/r.units).toFixed(1)
+ txt('percent',pct+'%');$('fill').style.width=pct+'%'
+ txt('ratio',used+'U / '+r.units+'U');txt('used','사용 '+used+'U');txt('free','여유 '+(r.units-used)+'U');txt('gap','최대 연속 공간 '+max+'U')
+ $('rows').replaceChildren()
+ if(!r.items.length)txt('rows','아직 배치한 장비가 없습니다.')
+ topDown(r.items).forEach(({e,i},pos,order)=>{
+  const row=document.createElement('div'),button=document.createElement('button')
+  const label=document.createElement('span'),name=document.createElement('span'),loc=document.createElement('b')
+  row.dataset.item=i;button.className='editItem'
+  name.textContent=e.name;loc.textContent=(e.u>1?e.start+'–'+(e.start+e.u-1):e.start)+'U'
+  label.append(name,loc);button.append(mark(e),label);button.onclick=()=>edit(i);row.append(button)
+  if(order.length>1)for(const step of [-1,1]){
+   const move=document.createElement('button'),up=step<0
+   move.className=up?'up':'down'
+   move.title=up?'위로 이동':'아래로 이동'
+   move.setAttribute('aria-label',e.name+' '+loc.textContent+' '+move.title)
+   move.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>'
+   move.disabled=!order[pos+step]
+   move.onclick=()=>reorder(i,step)
+   row.append(move)
+  }
+  $('rows').append(row)
+ })
+ $('clear').disabled=!r.items.length
+ zoom.update()
+ redraw()
+}
+function changeUnits(n){
+ if(n===r.units)return render()
+ const next={...r,units:n,height:Math.round(n*44.45+133)}
+ if(!Number.isInteger(n)||n<1||n>60){toast('1~60U 사이의 용량을 입력하세요.');return render()}
+ const overflow=r.items.some(e=>e.start+e.u-1>n)
+ if(overflow){
+ if(stats(r).used>n){toast('장비가 너무 많습니다. 장비 목록에서 일부를 비워주세요.');return render()}
+ if(!confirm('현재 위치를 벗어나는 장비가 있습니다. 순서대로 아래부터 빈틈없이 재배치할까요?'))return render()
+ let start=1;next.items=[...r.items].sort((a,b)=>a.start-b.start).map(e=>{const moved={...e,start};start+=e.u;return moved})
+ }
+ commit(next)
+}
+$('minus').onclick=()=>changeUnits(r.units-1);$('plus').onclick=()=>changeUnits(r.units+1)
+$('units').onfocus=()=> $('units').select()
+$('units').onchange=()=>changeUnits(Number($('units').value.trim().replace(/\s*u$/i,'')))
+document.querySelector('aside').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()}
+fields.forEach(id=>$(id).onchange=()=>{
+ const n=id==='finish'?$(id).value:val(id)
+ const next={...r,[id]:n}
+ if(id==='depth')next.inner=Math.max(1,n-(r.depth-r.inner))
+ commit(next)
+})
+$('person').onchange=e=>commit({...r,person:e.target.checked})
+$('range').oninput=()=>{$('stature').value=val('range');draw($('view'),{...r,stature:val('range')},angle,dims)}
+$('range').onchange=()=>commit({...r,stature:val('range')})
+function tab(list){
+ $('spec').hidden=list;$('inventory').hidden=!list
+ $('specTab').classList.toggle('on',!list);$('listTab').classList.toggle('on',list)
+}
+$('listTab').onclick=()=>tab(true);$('specTab').onclick=()=>tab(false)
+$('clear').onclick=()=>{if(confirm('현재 구성의 장비를 모두 비울까요?'))commit({...r,items:[]})}
+$('reset').onclick=()=>{if(confirm('현재 구성을 24U 예제로 바꿀까요?')){commit(example());tab(false);mode(false)}}
+function download(blob,filename){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob);link.download=filename
+ document.body.append(link);link.click();link.remove()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+$('save').onclick=()=>{
+ download(new Blob([JSON.stringify(r)],{type:'application/json'}),'AV-Rack-'+r.units+'U.json')
+ toast('편집용 JSON 파일은 폴더 버튼으로 다시 열 수 있습니다.')
+}
+// Freeze the live SVG including its viewBox before starting the asynchronous image decode.
+async function previewPng(view){
+ const svg=view.cloneNode(true)
+ const {width,height}=svg.viewBox.baseVal
+ if(!(width>0&&height>0))throw Error('Empty preview')
+ const scale=Math.min(3072,Math.max(2048,3*Math.max(view.clientWidth,view.clientHeight)))/Math.max(width,height)
+ const w=Math.round(width*scale),h=Math.round(height*scale)
+ svg.setAttribute('width',w);svg.setAttribute('height',h)
+ svg.setAttribute('preserveAspectRatio','none')
+ const xml=new XMLSerializer().serializeToString(svg)
+ const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}))
+ try{
+  const img=new Image()
+  await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=url})
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='#edf2f8';ctx.fillRect(0,0,w,h)
+  ctx.drawImage(img,0,0,w,h)
+  const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+  if(!png)throw Error('PNG encoding failed')
+  return png
+ }finally{URL.revokeObjectURL(url)}
+}
+$('png').onclick=async()=>{
+ const button=$('png')
+ const filename='AV-Rack-'+r.units+'U-'+(iso?'3D':'front')+'-'+$('zoomLevel').textContent.replace('%','pct')+'.png'
+ button.disabled=true
+ try{
+  download(await previewPng($('view')),filename)
+  toast('현재 미리보기의 PNG 다운로드를 요청했습니다.')
+ }catch{toast('PNG를 만들 수 없습니다. 화면을 새로고침한 뒤 다시 시도하세요.')}
+ finally{button.disabled=false}
+}
+$('open').onclick=()=>$('project').click()
+$('project').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ e.target.value=''
+ try{if(file.size>40000000)throw Error();const next=JSON.parse(await file.text())
+ if(check(next))throw Error()
+ if(confirm('현재 구성을 선택한 파일로 바꿀까요?'))commit(next)
+ }catch{toast('저장한 Rack Studio 구성 파일을 선택하세요.')}
+}
+function mode(value){
+ zoom.reset()
+ iso=value
+ $('view').classList.toggle('rotate',iso);$('front').classList.toggle('on',!iso);$('iso').classList.toggle('on',iso)
+ const from=angle%360,to=value?32:0,t0=performance.now()
+ cancelAnimationFrame(frame)
+ function tick(now){
+ const f=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(now-t0)/340)
+ angle=to+(from-to)*(1-f)**3;redraw()
+ if(f<1)frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick);render()
+}
+$('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').onclick=()=>mode(iso)
+$('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
+let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0
+const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
+const extras=equipment($,verify,toast)
+function method(use){
+ cancel();cad=use;$('photos').hidden=cad
+ $('manual').classList.toggle('on',!cad);$('cad').classList.toggle('on',cad);$('importer').hidden=!cad
+ $('drawing').hidden=!cad||!pic
+ $('file').value='';txt('cadinfo',pic?'저장한 전면도입니다. 새 도면을 선택하면 교체됩니다.':'전면도 한 개가 있는 DWG를 선택하세요. 최대 15MB까지 이 기기에서만 처리합니다.')
+ $('scale').disabled=!geom;verify()
+}
+function edit(i){
+ editing=i;const e=r.items[i];pic=e?.pic;geom=null
+ txt('title',e?'장비 수정':'장비 추가');txt('commit',e?'변경 적용':'랙에 배치');$('del').hidden=!e
+ const values={name:'',model:'',maker:'',ew:e?.w??482.6,eh:e?.h??44,ed:e?.d??Math.min(300,r.inner),eu:e?.u??1,start:e?.start??(stats(r).first||1)}
+ for(const id in values)$(id).value=e?.[id]??values[id]
+ $('start').max=$('eu').max=r.units
+ if(pic)$('drawingImg').src=pic
+ extras.begin(e,r.items);$('scale').value='';method(!!pic);$('editor').showModal()
+}
+$('add').onclick=()=>edit(-1)
+$('close').onclick=()=>$('editor').close()
+$('editor').onclose=()=>{cancel();extras.end()}
+$('manual').onclick=()=>method(false);$('cad').onclick=()=>method(true)
+$('del').onclick=()=>{if(confirm('이 장비를 랙에서 뺄까요?')){commit({...r,items:r.items.filter((_,i)=>i!==editing)});$('editor').close()}}
+function proposal(){
+ const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:val('eu'),d:val('ed'),start:val('start'),type:r.items[editing]?.type||''}
+ if(cad&&pic)e.pic=pic
+ Object.assign(e,extras.values(cad))
+ const items=r.items.slice();items[editing<0?items.length:editing]=e
+ return {...r,items}
+}
+function verify(){
+ const err=!cad&&extras.loading()?'사진을 처리하고 있습니다.':busy?'도면 처리 중입니다.':cad&&!pic?'DWG를 선택하거나 직접 입력을 이용하세요.':check(proposal())
+ $('commit').disabled=!!err;$('check').style.color=err?'#b44c34':'#226a57'
+ txt('check',err||('U'+val('start')+' ~ U'+(val('start')+val('eu')-1)+' · 깊이 여유 '+ +(r.inner-val('ed')).toFixed(1)+' mm'))
+ return !err
+}
+function suggest(){
+ const u=Math.ceil(val('eh')/44.45-1e-6)
+ $('eu').value=u;position()
+}
+function position(){
+ const first=stats(r,editing,val('eu')).first
+ if(editing<0&&first)$('start').value=first
+}
+$('form').oninput=e=>{if(e.target.id==='eh')suggest();if(e.target.id==='eu')position();verify()}
+$('form').onsubmit=e=>{e.preventDefault();if(verify()&&commit(proposal())){
+ extras.remember(cad);$('editor').close();tab(true)
+ if(iso)mode(false)
+ toast('랙에 적용했습니다.')
+}}
+function measure(){
+ if(!geom)return
+ const unit=val('scale')
+ if(unit){
+ $('ew').value=+(geom.w*unit).toFixed(2);$('eh').value=+(geom.h*unit).toFixed(2);suggest()
+ }else{$('ew').value=$('eh').value=$('eu').value=''}
+ txt('cadinfo',(unit?'전체 도면 범위로 폭과 높이를 추정했습니다.':'단위를 선택하거나 폭과 높이를 입력하세요.')+' 치수선·다중 뷰가 있으면 값을 수정하세요. 깊이는 직접 입력하세요.')
+ verify()
+}
+$('scale').onchange=measure
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ cancel();const token=job
+ pic=null;geom=null;busy=true;$('drawing').hidden=true;verify()
+ const fail=msg=>{if(token!==job)return;cancel();txt('cadinfo',msg||'도면을 읽을 수 없습니다. 2D 전면도 DWG 또는 직접 입력을 이용하세요.');verify()}
+ if(!/\.dwg$/i.test(file.name)||file.size>15*1024*1024)return fail('15MB 이하의 DWG를 선택하세요.')
+ try{
+ txt('cadinfo','도면 해석 중… 처음에는 판독기 다운로드가 필요합니다.')
+ const bytes=await file.arrayBuffer()
+ if(token!==job)return
+ if(!/^AC10\d\d/.test(new TextDecoder().decode(bytes.slice(0,6))))return fail('DWG 파일 형식을 확인하세요.')
+ worker=new Worker('./reader.js',{type:'module'})
+ timer=setTimeout(()=>fail('읽기 시간이 초과됐습니다. 단순화한 전면도로 다시 시도하세요.'),60000)
+ worker.onerror=()=>fail()
+ worker.onmessage=async ({data})=>{
+ if(token!==job||!data)return fail()
+ const {svg,w,h,scale}=data
+ let url
+ try{
+ const canvas=document.createElement('canvas')
+ canvas.width=Math.max(1,Math.round(1500*Math.min(1,w/h)));canvas.height=Math.max(1,Math.round(1500*Math.min(1,h/w)))
+ const markup=svg.replace('width="100%" height="100%"','width="'+canvas.width+'" height="'+canvas.height+'"').replace(/stroke="#000000"/gi,'stroke="#eaf2ff"')
+ url=URL.createObjectURL(new Blob([markup],{type:'image/svg+xml'}))
+ const image=new Image();image.src=url;await image.decode()
+ if(token!==job)return
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#172537';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height)
+ const png=canvas.toDataURL()
+ if(png.length>1500000)return fail('도면이 너무 복잡합니다. 전면도만 분리해 주세요.')
+ pic=png;geom={w,h};$('drawingImg').src=pic;$('drawing').hidden=false
+ $('scale').disabled=false;$('scale').value=scale;$('ed').value=''
+ if(!$('name').value)$('name').value=file.name.slice(0,-4).slice(0,55)
+ cancel();measure()
+ }catch{fail()}finally{if(url)URL.revokeObjectURL(url)}
+ }
+ worker.postMessage(bytes,[bytes])
+ }catch{fail()}
+}
+render()

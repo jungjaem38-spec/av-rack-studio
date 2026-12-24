@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV Rack Studio · 랙 실장도</title>
+<meta name="theme-color" content="#eef3fa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rack Studio">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./rack-192.png">
+<link rel="apple-touch-icon" href="./rack-192.png">
+<script defer src="./install.js"></script>
+<link rel="stylesheet" href="studio.css"><script type="module" src="studio.js"></script>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 44 44" width="44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#345af4"/><path d="M9 15l13-7 13 7-13 7z" fill="white"/><path d="M9 21l13 7 13-7M9 28l13 7 13-7" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>
+<div><h1>AV Rack Studio</h1><small>RACK CONFIGURATOR</small></div></div>
+<div class="actions"><button id="reset" title="예제 구성 복원" aria-label="예제 구성 복원" data-icon="reset"></button><button id="open" title="구성 불러오기 (.json)" data-icon="folder">불러오기</button><input hidden id="project" type="file" accept=".json"><button id="save" title="편집용 구성 저장 (.json)" aria-label="편집용 구성 저장 (.json)" class="primary" data-icon="save">JSON 저장</button>
+<button id="install" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H5v18h13v-7M10 18h3M18 2v9m-4-4 4 4 4-4"/></svg>앱 설치</button></div>
+</header>
+<nav id="otherTools" hidden aria-label="도구 선택"><a href="../index.html">LED 설계</a><a href="../display.html">디스플레이 계산기</a><a href="../fiber.html">광 손실 예산</a><a href="../theory.html">기술 자료</a><a href="./" aria-current="page">RACK 실장도</a></nav>
+<main>
+<aside class="card">
+<nav class="tabs"><button class="on" id="specTab" data-icon="settings">랙 설정</button><button id="listTab" data-icon="layers">장비 목록 <b id="count"></b></button></nav>
+<div id="spec">
+<div class="line"><h2>랙 용량</h2><span class="hint">19인치 표준</span></div>
+<div id="sizes" class="grid3"></div>
+<div class="stepper"><button id="minus" aria-label="1U 줄이기">−</button><input id="units" aria-label="랙 용량 직접 입력" inputmode="numeric" maxlength="5"><button id="plus" aria-label="1U 늘리기">+</button></div>
+<div class="summary">실장 높이 <strong id="rail"></strong></div>
+<hr>
+<div class="line"><h2>외형 치수</h2><span class="hint">단위 mm</span></div>
+<div class="grid3">
+<label>가로 W<input id="width" type="number" min="483" max="1500"></label>
+<label>깊이 D<input id="depth" type="number" min="120" max="2000"></label>
+<label>높이 H<input id="height" type="number" max="3500"></label>
+</div>
+<div class="pair"><label>실장 가능 깊이 (mm)<input type="number" min="1" id="inner"></label><label>프레임 색상<select id="finish"><option value="black">블랙</option><option value="silver">실버</option></select></label></div>
+<hr>
+<div class="line"><h2>사람과 비교</h2><label class="switch"><input type="checkbox" id="person" aria-label="사람 표시"><i></i></label></div>
+<div class="human"><input aria-label="비교 신장" id="range" type="range" min="130" max="210"><label><input type="number" id="stature" aria-label="키 (cm)" min="130" max="210">cm</label></div>
+</div>
+<div id="inventory" hidden><div class="line"><h2>실장 장비</h2><button id="clear">모두 비우기</button></div><p class="hint">화살표로 순서를 바꾸고 장비명을 눌러 수정하세요.</p><div id="rows"></div><span id="moved" role="status" class="srOnly"></span></div>
+<button class="primary wide" id="add" data-icon="plus">장비 추가</button>
+</aside>
+<section class="card preview">
+<div class="bar"><h2><span class="live"></span>실장 미리보기</h2><div class="segments"><button id="front" class="on" data-icon="front">정면</button><button id="iso" data-icon="cube">3D</button></div></div>
+<div id="scene">
+<div class="over"><span id="tag"></span><div class="viewTools"><button id="dims" data-icon="measure" class="on" aria-pressed="true">치수</button><button id="fit" data-icon="reset">원본 비율 보기</button></div></div>
+<svg id="view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="실제 치수 비율의 랙과 사람 미리보기"></svg>
+</div>
+<div class="below"><span id="guide"></span><div class="zoomTools"><button id="shrink" aria-label="축소">−</button><output id="zoomLevel">100%</output><button id="grow" aria-label="확대">+</button></div></div>
+<div id="capacity"><div class="line"><h2>공간 사용률 <strong id="percent"></strong></h2><span id="ratio"></span></div><div class="meter"><i id="fill"></i></div><div class="legend"><span id="used"></span><span id="free"></span><span id="gap"></span></div></div>
+<div class="previewActions"><button id="details" class="detailBtn" data-icon="layers" aria-haspopup="dialog">RACK 구성 자세히 보기</button>
+<button id="png" class="primary" data-icon="save" title="현재 미리보기를 PNG 이미지로 저장">PNG 저장</button></div>
+</section>
+<dialog id="layout" aria-labelledby="layoutTitle">
+<div class="line"><h2 id="layoutTitle">RACK 구성</h2><form method="dialog"><button aria-label="닫기">×</button></form></div>
+<p id="rackInfo"></p>
+<div id="rackPlan"></div>
+</dialog>
+</main>
+<footer><span id="status">이 브라우저에 자동 저장됩니다.</span><a href="about.html" target="_blank" rel="noopener">DWG 지원 범위 · 오픈소스</a></footer>
+<dialog id="installHelp" aria-labelledby="installTitle">
+<div class="line"><h2 id="installTitle">AV Rack Studio 설치</h2><form method="dialog"><button aria-label="닫기">×</button></form></div>
+<p id="installText" role="status"></p>
+<button id="installNow" class="primary wide" hidden>설치 계속하기</button>
+</dialog>
+<dialog id="editor"><form id="form">
+<div class="line"><h2 id="title">장비 추가</h2><button type="button" id="close" aria-label="닫기">×</button></div>
+<div class="tabs"><button type="button" class="on" id="manual">직접 입력</button><button type="button" id="cad">DWG 가져오기</button></div>
+<div id="importer" hidden>
+<label class="drop">DWG 파일 선택<input id="file" type="file" accept=".dwg"></label>
+<p id="cadinfo" role="status">전면도 한 개가 있는 DWG를 선택하세요. 최대 15MB까지 이 기기에서만 처리합니다.</p>
+<div id="drawing" hidden><img alt="DWG 전면도" id="drawingImg"><label>도면 단위<select id="scale"><option value="">선택</option><option value="1">mm</option><option value="10">cm</option><option value="1000">m</option><option value="25.4">인치</option><option value="304.8">피트</option></select></label></div>
+</div>
+<label>장비명<input id="name" required maxlength="55" placeholder="예) 4채널 파워 앰프"></label>
+<div class="pair"><label>제조사<input id="maker" maxlength="50"></label><label>모델명<input id="model" maxlength="55" list="knownModels" autocomplete="off"><datalist id="knownModels"></datalist></label></div>
+<div class="swatchHead">장비 색상</div><div id="palette" role="group" aria-label="장비 색상"></div>
+<section id="photos">
+<label for="photoFile">전면 사진 자동 적용</label>
+<input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp">
+<div id="photoPreview" hidden><img id="frontal" alt="자동 맞춤한 장비 전면"><button type="button" id="removePhoto">사진 제외</button></div>
+<p id="photoHint" role="status"></p></section>
+<div class="grid3">
+<label>폭 (mm)<input id="ew" required type="number" min="1" max="3000" step="any"></label>
+<label>높이 (mm)<input id="eh" required type="number" min="1" max="3000" step="any"></label>
+<label>깊이 (mm)<input id="ed" required type="number" min="1" max="2000" step="any"></label>
+</div>
+<div class="pair"><label>사용 공간 (U)<input required id="eu" type="number" min="1"></label><label>시작 위치 (아래부터)<input required id="start" type="number" min="1"></label></div>
+<p id="check" role="status"></p><div class="line"><button id="del" type="button">삭제</button><button type="submit" class="primary" id="commit">랙에 배치</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
