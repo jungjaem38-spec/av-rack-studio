@@ -3,7 +3,7 @@ import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
 import {drawRacks,frontPreview} from './view.js'
 import {MAX_RACKS,newProject,parseProject,selected,selectRack,replaceRack,appendRack,deleteRack,copyRack,pasteRack} from './project.js'
-import {example,check,stats,segments,isSpace,deviceCount,moveDevice,planSpace} from './model.js'
+import {example,check,stats,segments,isSpace,deviceCount,moveDevice,planSpace,casterPresets,casterSpec,wheelDiameter,overallHeight} from './model.js'
 const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s
 const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 0 0 1-1 1H4zM3 11h18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',settings:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',plus:'M12 4v16M4 12h16',front:'M5 3h14v18H5zM5 9h14M5 15h14',cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',measure:'M3 6v12M21 6v12M3 12h18M8 9v3M16 9v3'}
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${icons[b.dataset.icon]}"/></svg>`))
@@ -101,6 +101,35 @@ for(const n of preset){
  button.textContent=n+'U';button.onclick=()=>changeUnits(n);$('sizes').append(button)
 }
 const fields=['width','depth','height','inner','finish','stature']
+function wheelSettings(inches){
+ const spec=casterSpec(inches)
+ return {enabled:true,inches,lift:spec?.lift??+(wheelDiameter(inches)+25.4).toFixed(2)}
+}
+for(const spec of casterPresets){
+ const button=document.createElement('button')
+ button.textContent=spec.inches+'인치'
+ button.title=spec.model+' · +'+spec.lift+' mm'
+ button.onclick=()=>commit({...r,caster:wheelSettings(spec.inches)})
+ $('wheelSizes').append(button)
+}
+$('noWheels').onclick=()=>{if(r.caster?.enabled)commit({...r,caster:{...r.caster,enabled:false}})}
+$('withWheels').onclick=()=>commit({...r,caster:{...(r.caster||wheelSettings(2)),enabled:true}})
+$('wheelInches').onchange=()=>commit({...r,caster:wheelSettings(val('wheelInches'))})
+$('wheelLift').onchange=()=>commit({...r,caster:{...r.caster,lift:val('wheelLift')}})
+function renderWheels(){
+ const enabled=!!r.caster?.enabled
+ for(const [id,on] of [['noWheels',!enabled],['withWheels',enabled]]){
+  $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)
+ }
+ $('wheelOptions').hidden=!enabled
+ txt('totalHeight',overallHeight(r).toLocaleString('en-US')+' mm')
+ if(!enabled)return
+ const {inches,lift}=r.caster,spec=casterSpec(inches)
+ $('wheelInches').value=inches;$('wheelLift').value=lift
+ ;[...$('wheelSizes').children].forEach((b,i)=>b.setAttribute('aria-pressed',casterPresets[i].inches===inches))
+ const ref=lift===wheelSettings(inches).lift?(spec?spec.model+' 예시':'추정값 · 지름 + 25.4 mm'):'직접 설정'
+ txt('wheelNote',ref+' · Ø'+wheelDiameter(inches)+' mm\n본체 높이는 바퀴를 빼고 입력하세요. 추가 높이는 제품에 맞게 수정할 수 있습니다.')
+}
 function reorder(index,step){
  const next=moveDevice(r,index,step)
  if(next===r||!commit(next))return
@@ -114,6 +143,7 @@ function reorder(index,step){
 }
 function render(){
  renderRackStrip()
+ renderWheels()
  fields.forEach(id=>$(id).value=r[id])
  $('units').value=r.units+'U';$('person').checked=r.person;$('range').value=r.stature
  $('range').disabled=$('stature').disabled=!r.person

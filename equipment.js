@@ -1,4 +1,4 @@
-import {stats,segments,isSpace,deviceCount} from './model.js'
+import {stats,segments,isSpace,deviceCount,overallHeight} from './model.js'
 export {segments} from './model.js'
 import {frontPreview} from './view.js'
 import {categories,frontPresets,searchPresets} from './catalog.js'
@@ -15,7 +15,8 @@ export function details($,r,edit,openSpace){
  const {used,max,reserved,available}=stats(r)
  const modal=$('layout'),plan=$('rackPlan')
  $('layoutTitle').textContent=r.units+'U RACK 구성'
- $('rackInfo').textContent='폭 '+r.width+' × 깊이 '+r.depth+' × 높이 '+r.height+' mm\n장비 '+deviceCount(r)+'대 · 사용 '+used+'U · 여유 '+(r.units-used)+'U'+(reserved?' (지정 '+reserved+'U · 배치 가능 '+available+'U)':'')+'\n최대 연속 배치 가능 '+max+'U · 실장 깊이 '+r.inner+' mm'
+ const wheels=r.caster?.enabled?'본체 '+r.height+' mm + '+r.caster.inches+'인치 바퀴 '+r.caster.lift+' mm':'바퀴 없음'
+ $('rackInfo').textContent='폭 '+r.width+' × 깊이 '+r.depth+' × 전체 높이 '+overallHeight(r)+' mm\n'+wheels+'\n장비 '+deviceCount(r)+'대 · 사용 '+used+'U · 여유 '+(r.units-used)+'U'+(reserved?' (지정 '+reserved+'U · 배치 가능 '+available+'U)':'')+'\n최대 연속 배치 가능 '+max+'U · 실장 깊이 '+r.inner+' mm'
  plan.replaceChildren()
  for(const {low,high,e,i} of segments(r)){
   const row=document.createElement('button'),place=document.createElement('b'),info=document.createElement('span')

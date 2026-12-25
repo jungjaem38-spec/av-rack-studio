@@ -1,3 +1,4 @@
+import {casterLift,wheelDiameter,overallHeight} from './model.js'
 import {frontPresets,catalogArt} from './catalog.js'
 export {frontPresets} from './catalog.js'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
@@ -147,8 +148,9 @@ function panel(e,i){
 }
 function facade(r,scale){
  const w=r.width,h=r.height,rail=r.units*44.45,t=(h-rail)*.41,b=h-t-rail,edge=(w-482.6)/2,mat=r.finish==='silver'?'url(#silver)':'url(#metal)'
- return box(-w/2,-h,w,h-15,'#111c2b',6)+box(-w/2,-h,w,t,'url(#rim)',4)+box(-w/2,-b,w,b-15,'url(#rim)',3)
- +repeat(2,j=>box(j?w/2-edge:-w/2,-h+t,edge,rail,mat)+box(j?241:-251,-h+t,10,rail,'#657484')+box((j?1:-1)*(w/2-45)-26,-21,52,21,'#151e2b',6))
+ const feet=!casterLift(r)
+ return box(-w/2,-h,w,h-(feet?15:0),'#111c2b',6)+box(-w/2,-h,w,t,'url(#rim)',4)+box(-w/2,-b,w,b-(feet?15:0),'url(#rim)',3)
+ +repeat(2,j=>box(j?w/2-edge:-w/2,-h+t,edge,rail,mat)+box(j?241:-251,-h+t,10,rail,'#657484')+(feet?box((j?1:-1)*(w/2-45)-26,-21,52,21,'#151e2b',6):''))
  +box(-w/2+12,-h+4,w-24,3,'#909fb0')+box(-32,-h+t*.45,64,6,'#97b0ce',3)
  +`<g transform="translate(0 ${-b})">`+repeat(r.units,i=>{
  const y=-44.45*(i+1)
@@ -161,7 +163,7 @@ export function sceneLayout(racks,W,H,angle,dims,pitch,active=0){
  const elevation=pitch*Math.PI/180,tilt=Math.sin(elevation),v=Math.cos(elevation),absTilt=Math.abs(tilt)
  const chosen=racks[active]||racks[0],p=chosen.stature*10,showPerson=chosen.person
  const boxes=racks.map(r=>{
-  const rw=r.width*cs+r.depth*sn,rd=r.width*sn+r.depth*cs,rh=r.height*v+rd*absTilt
+  const rw=r.width*cs+r.depth*sn,rd=r.width*sn+r.depth*cs,rh=overallHeight(r)*v+rd*absTilt
   return {r,rw,rd,rh}
  })
  const maxH=Math.max(...boxes.map(b=>b.rh),showPerson?p:0,1)
@@ -179,10 +181,47 @@ export function sceneLayout(racks,W,H,angle,dims,pitch,active=0){
  })
  return {width,height:H,k,base,bounds,c,s,sn,tilt,v,absTilt,p,showPerson,personX:bounds[0].left-personSpace*k*.53,active,dims}
 }
+// Cabinet-local coordinates: y=0 at the mounting plate, y=lift at the floor.
+// Project a cylindrical tread, side faces, axle and swivel bracket per corner.
+function casterArt(r,scene,plane,project){
+ const lift=casterLift(r)
+ if(!lift)return ''
+ const {s,c,tilt,v}=scene
+ const radius=wheelDiameter(r.caster.inches)/2,half=radius*.36
+ const dx=r.width/2-Math.max(45,radius+8),dz=r.depth/2-Math.min(r.depth*.28,Math.max(34,half+10))
+ const plate=Math.min(radius*.8,r.depth*.22),axisY=lift-radius
+ const centers=[-dx,dx].flatMap(x=>[-dz,dz].map(z=>({x,z,depth:x*s-z*c}))).sort((a,b)=>a.depth-b.depth)
+ const polygon=(points,fill)=>`<polygon points="${points.map(p=>p.join(',')).join(' ')}" fill="${fill}"/>`
+ const face=dot(0,0,radius,'#141d2b')+dot(0,0,radius*.87,'#384556')+dot(0,0,radius*.69,'#192332')+dot(0,0,radius*.48,'url(#silver)')+dot(0,0,radius*.34,'#354456')
+ return centers.map(({x,z})=>{
+  const near=c>=0?-1:1
+  const tire=()=>{
+   // Silhouette of the rolling surface between the two tangent lines.
+   const t=Math.atan2(v*s,tilt)
+   const arc=(sign)=>Array.from({length:21},(_,j)=>{
+    const a=t+Math.PI*(j/20+(sign>0?1:0))
+    return project(x+radius*Math.cos(a),axisY+radius*Math.sin(a),z-sign*near*half)
+   })
+   return polygon([...arc(-1),...arc(1)],'#202b39')
+    +plane(x,axisY,z+near*half,1,0,0,1,0,face)
+  }
+  const bracket=()=>{
+   const neck=Math.max(0,axisY)
+   const fork=`<path d="M${-radius*.46} 0H${radius*.46}L${radius*.24} ${neck}H${-radius*.24}Z" fill="url(#silver)"/>`
+    +dot(0,neck,radius*.24,'#526178')+dot(0,neck,radius*.14,'#dce4ee')
+   const pad=box(-plate,-plate,plate*2,plate*2,'url(#metal)',4)+dot(0,0,plate*.68,'#68798b')
+   return plane(x,0,z+near*(half+2),1,0,0,1,0,fork)
+    +plane(x+Math.sign(s)*radius*.3,0,z,0,1,0,1,0,box(-half-2,0,2*half+4,Math.max(0,lift-radius*.95),'url(#metal)',3))
+    +plane(x,0,z,1,0,0,0,1,pad)
+    +plane(x,0,z+near*plate,1,0,0,1,0,box(-plate,0,2*plate,Math.min(6,lift),'#667688',2))
+  }
+  return '<g class="caster">'+(tilt<-.55?bracket()+tire():tire()+bracket())+'</g>'
+ }).join('')
+}
 function rackArt(scene,b){
  const {k,base,c,s,sn,tilt,v,absTilt,dims,active}=scene, {r,rw,rd,rh,cx,left:L,right:R,top:T,i}=b
- const w=r.width,d=r.depth,h=r.height
- const project=(x,y,z)=>[cx+k*(x*c+z*s),base+k*(y*v+tilt*(x*s-z*c)-absTilt*rd/2)]
+ const w=r.width,d=r.depth,h=r.height,lift=casterLift(r),total=overallHeight(r)
+ const project=(x,y,z)=>[cx+k*(x*c+z*s),base+k*((y-lift)*v+tilt*(x*s-z*c)-absTilt*rd/2)]
  const plane=(x,y,z,ux,uz,vx,vy,vz,html)=>{
   const [px,py]=project(x,y,z)
   return `<g transform="matrix(${k*(ux*c+uz*s)},${k*tilt*(ux*s-uz*c)},${k*(vx*c+vz*s)},${k*(vy*v+tilt*(vx*s-vz*c))},${px},${py})">${html}</g>`
@@ -191,18 +230,20 @@ function rackArt(scene,b){
  let out=`<g data-rack="${i}" aria-label="RACK ${i+1}, ${r.units}U">`
  out+=`<rect x="${L-8}" y="${T-8}" width="${R-L+16}" height="${base-T+16}" rx="6" fill="transparent" pointer-events="all"/>`
  if(i===active)out+=`<rect data-selection="true" x="${L-7}" y="${T-7}" width="${R-L+14}" height="${base-T+14}" rx="6" fill="#3a74e6" fill-opacity=".06" stroke="#2b65db" stroke-width="1.8" stroke-dasharray="5 3" pointer-events="none"/>`
- if(sn>.001&&v>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-13,r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,j=>box(55,60+j*12,Math.max(d-110,15),5,'#16212e')))
+ if(tilt>=0)out+=casterArt(r,scene,plane,project)
+ if(sn>.001&&v>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-(lift?0:13),r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,j=>box(55,60+j*12,Math.max(d-110,15),5,'#16212e')))
  if(c>.001&&v>.001)out+=plane(0,0,-d/2,1,0,0,1,0,facade(r,k))
- else if(c<-.001&&v>.001)out+=plane(-w/2,-h,d/2,1,0,0,1,0,box(0,0,w,h-12,'url(#shell)')+box(30,40,w-60,h-100,'url(#mesh)'))
+ else if(c<-.001&&v>.001)out+=plane(-w/2,-h,d/2,1,0,0,1,0,box(0,0,w,h-(lift?0:12),'url(#shell)')+box(30,40,w-60,h-100,'url(#mesh)'))
  if(tilt>.001)out+=plane(-w/2,-h,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#d6dee8':'#56667b')+box(40,32,w-80,d-64,'url(#mesh)'))
- if(tilt<-.001)out+=plane(-w/2,0,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#abb8c7':'#273240')+box(20,20,w-40,d-40,'#384656')+repeat(2,j=>repeat(2,l=>box(j?w-62:18,l?d-62:18,44,44,'#151e2b',7))))
+ if(tilt<-.001)out+=plane(-w/2,0,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#abb8c7':'#273240')+box(20,20,w-40,d-40,'#384656')+(lift?'':repeat(2,j=>repeat(2,l=>box(j?w-62:18,l?d-62:18,44,44,'#151e2b',7)))))
+ if(tilt<0)out+=casterArt(r,scene,plane,project)
  const fmt=n=>n.toLocaleString('en-US')+' mm'
  if(dims){
   const dim=(x,y,len,t,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot})">`+line(0,0,len,0)+line(0,-5,0,5)+line(len,-5,len,5)+pill(len/2,0,t,true)+'</g>'
-  if(absTilt<.001&&sn<.001){out+=dim(L,T-18,(R-L),fmt(w));out+=dim(R+19,base,h*k,fmt(h),-90)}
-  else {out+=pill(cx,T-18,'W '+w+' × D '+d+' mm',true);out+=pill(cx,base+18,'H '+h+' mm',true)}
+  if(absTilt<.001&&sn<.001){out+=dim(L,T-18,(R-L),fmt(w));out+=dim(R+19,base,total*k,fmt(total),-90)}
+  else {out+=pill(cx,T-18,'W '+w+' × D '+d+' mm',true);out+=pill(cx,base+18,'H '+total+' mm',true)}
  }
- const caption='RACK '+(i+1)+' · '+r.units+'U'
+ const caption='RACK '+(i+1)+' · '+r.units+'U'+(lift?' · '+r.caster.inches+'″':'')
  // Keep a minimum spacing between labels even when the cabinet itself is narrow.
  const labelW=Math.max(74,caption.length*7.1+16)
  out+=`<g data-rack-label="${i}" transform="translate(${cx} ${base+42})">`+box(-labelW/2,-11,labelW,22,i===active?'#2b65db':'#ffffff',6)+label(0,0,caption,12,i===active?'white':'#435064')+'</g>'

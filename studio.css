@@ -22,6 +22,13 @@ aside,.preview{display:flex;flex-direction:column;min-width:0;padding:22px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 #sizes button{height:35px;font:600 14px Arial;color:#526079;border-radius:9px}
 #sizes .on,#dims.on{background:#edf3ff;color:var(--blue);border-color:#7996ff}
+#casterPanel .tabs,#wheelSizes,#wheelOptions .pair{margin-top:10px}
+#wheelSizes button{padding:0 4px;font-size:14px}
+#wheelSizes button[aria-pressed=true]{color:#2457c3;background:#edf3ff;border-color:#7996ff}
+#wheelNote{margin-top:8px;line-height:1.55;word-break:keep-all;font-size:12px;white-space:pre-line}
+#totalLine{margin-top:10px;background:#edf3ff;color:#34527b;border-radius:9px;padding:9px 12px;font-weight:600}
+#totalHeight{font-size:17px;letter-spacing:0;color:#2457c3;font-variant-numeric:tabular-nums}
+@media(max-width:780px){#casterPanel button{height:40px}#wheelNote{font-size:13px}}
 .stepper{border:1px solid var(--line);border-radius:12px;background:#f7f9fc;padding:4px;margin:10px 0 6px}
 .stepper button{font:20px Arial;width:34px;height:31px;padding:0;flex:none;border-radius:8px}
 #units{border:0;background:none;text-align:center;font:700 18px Arial;height:30px;margin:0}

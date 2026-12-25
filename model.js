@@ -4,10 +4,25 @@ export const isSpace=e=>e?.kind==='space'
 export const deviceCount=r=>r.items.filter(e=>!isSpace(e)).length
 const between=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max
 const integer=(v,min,max)=>Number.isInteger(v)&&between(v,min,max)
+// Nominal wheel sizes and example mounting heights, in mm. See about.html.
+export const casterPresets=[
+ {inches:2,diameter:50,lift:73,model:'StarTech RKCASTER2'},
+ {inches:3,diameter:76.2,lift:95.25,model:'Hammond RRLDCASTER'},
+ {inches:4,diameter:101.6,lift:127,model:'Seismic Audio 4″'}
+]
+export const casterSpec=inches=>casterPresets.find(p=>p.inches===inches)
+export const wheelDiameter=inches=>casterSpec(inches)?.diameter??+(inches*25.4).toFixed(2)
+export const casterLift=r=>r.caster?.enabled?r.caster.lift:0
+export const overallHeight=r=>+(r.height+casterLift(r)).toFixed(3)
 export function check(r){
  if(!integer(r.units,1,60))return '랙 용량은 1~60U로 입력하세요.'
  if(!between(r.width,483,1500)||!between(r.depth,120,2000)||!between(r.inner,1,r.depth))return '랙 폭은 483~1,500mm, 깊이는 120~2,000mm이며 실장 깊이는 외형 깊이 이하여야 합니다.'
  if(!between(r.height,Math.ceil(44.45*r.units+45),3500))return '프레임 공간을 포함해 높이를 '+Math.ceil(44.45*r.units+45)+'~3,500mm로 입력하세요.'
+ if(r.caster!==undefined){
+  const a=r.caster
+  if(!a||typeof a.enabled!=='boolean'||!between(a.inches,1,8))return '바퀴 지름은 1~8인치로 입력하세요.'
+  if(!between(a.lift,1,400))return '바퀴로 늘어나는 높이를 1~400 mm로 입력하세요.'
+ }
  if(!integer(r.stature,130,210)||typeof r.person!=='boolean'||!['black','silver'].includes(r.finish)||!Array.isArray(r.items)||r.items.length>60)return '설정값을 확인하세요.'
  const taken=new Set()
  for(const e of r.items){
