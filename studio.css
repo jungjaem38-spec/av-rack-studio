@@ -125,6 +125,21 @@ button{touch-action:manipulation}
  .segments button{padding:0 6px}
  .legend{gap:5px;font-size:10.5px}
 }
+.brand small{white-space:nowrap}
+.byline{margin-left:.25em;font-size:1.12em;letter-spacing:0;color:#315ca8}
+@media(max-width:780px){
+ .brand small{font-size:8px;letter-spacing:.35px}
+ .byline{font-size:9px}
+}
+@media(max-width:425px){
+ #install svg{display:none}
+ header{gap:4px}
+}
+@media(max-width:375px){
+ .brand small{font-size:7.5px;letter-spacing:0}
+ .byline{font-size:8px}
+}
+@media(max-width:357px){header:has(#install:not([hidden])) .brand svg{display:none}}
 @media(display-mode:standalone){#install{display:none}}
 
 /* Rack navigation */

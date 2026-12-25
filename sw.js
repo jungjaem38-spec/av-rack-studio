@@ -1,6 +1,6 @@
 const base=new URL('./',self.location.href).pathname
 const prefix='av-rack@'+base+'|'
-const version=prefix+'mobile-18'
+const version=prefix+'mobile-19'
 const at=p=>base+p.slice(1)
 const shell = ['/', '/app.webmanifest','/rack-192.png','/rack-512.png','/rack-maskable.png',
   '/install.js','/studio.js','/model.js','/project.js','/view.js','/catalog.js','/zoom.js','/equipment.js','/library.js','/studio.css','/about.html']
