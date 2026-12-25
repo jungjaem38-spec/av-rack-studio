@@ -131,13 +131,19 @@ button{touch-action:manipulation}
  .brand small{font-size:8px;letter-spacing:.35px}
  .byline{font-size:9px}
 }
-@media(max-width:425px){
+@media(max-width:450px){
  #install svg{display:none}
  header{gap:4px}
+}
+@media(max-width:410px){
+ .actions{gap:3px}
+ #install{padding:0 4px}
+ #reset,#open,#save{width:32px}
 }
 @media(max-width:375px){
  .brand small{font-size:7.5px;letter-spacing:0}
  .byline{font-size:8px}
+ #reset,#open,#save{width:30px}
 }
 @media(max-width:357px){header:has(#install:not([hidden])) .brand svg{display:none}}
 @media(display-mode:standalone){#install{display:none}}
