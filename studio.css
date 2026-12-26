@@ -358,13 +358,18 @@ button{touch-action:manipulation}
 #eu:disabled{background:#e7eaf0;color:#6c788a;opacity:1;cursor:not-allowed}
 #uLockHint{font:500 10px/1.4 system-ui;letter-spacing:0;color:#65748a;margin-top:4px}
 
-/* Individual device clipboard, separate from the rack configuration controls. */
-.deviceCopyBar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 2px 10px;padding:8px;border:1px solid #dce5f3;border-radius:10px;background:#f6f8fc}
-#deviceClipboardStatus{flex:1 1 90px;min-width:0;font-size:12px;color:#52647e;overflow-wrap:anywhere;line-height:1.4}
-#devicePaste{height:38px;padding:0 9px;font-size:12px;gap:5px;flex:none;border-radius:8px;color:var(--blue)}
+/* Device selection and the independent equipment clipboard. */
+.deviceCopyBar{display:grid;gap:7px;margin:0 2px 10px;padding:9px;border:1px solid #dce5f3;border-radius:10px;background:#f6f8fc;min-width:0}
+#selectionCount,#deviceClipboardStatus{font-size:12px;color:#52647e;overflow-wrap:anywhere;line-height:1.4}
+.deviceCopyActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#deviceCopy,#devicePaste{height:42px;padding:0 5px;font-size:12px;gap:5px;border-radius:8px;color:var(--blue);min-width:0}
+#deviceCopy:not(:disabled){background:#2865cf;border-color:#2865cf;color:#fff}
 #devicePaste:not(:disabled){background:#e5eeff;border-color:#b8cdfa;color:#2457c3}
-#deviceClipboardHint{flex:1 0 100%;font-size:11px;color:#a54831;line-height:1.4}
-#rows .copyItem,#rows .pasteItem{flex-direction:column;gap:1px;width:38px;background:#f0f5ff}
-#rows .copyItem svg,#rows .pasteItem svg{width:17px;height:17px}
-#rows .copyItem span,#rows .pasteItem span{font-size:9px;line-height:1.1;overflow:visible}
-@media(max-width:480px){#rows .copyItem,#rows .pasteItem{width:40px}#devicePaste{height:42px}#rows .editItem{gap:5px;padding:2px 4px}}
+#deviceClipboardHint{font-size:11px;color:#a54831;line-height:1.4}
+#rows .deviceSelectLabel{display:flex;justify-content:center;align-items:center;flex:none;width:32px;min-height:44px;cursor:pointer}
+#rows .selectDevice{appearance:auto;width:20px;height:20px;margin:0;padding:0;accent-color:#2865cf;cursor:pointer;flex:none}
+#rows .selectedDevice{background:#edf4ff;border-color:#7199e8}
+#rows .pasteItem{flex-direction:column;gap:1px;width:40px;background:#f0f5ff}
+#rows .pasteItem svg{width:17px;height:17px}
+#rows .pasteItem span{font-size:9px;line-height:1.1;overflow:visible}
+@media(max-width:480px){#rows .editItem{gap:5px;padding:2px 4px}#rows .deviceSelectLabel{width:30px}}

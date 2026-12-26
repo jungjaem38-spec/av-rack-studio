@@ -1,13 +1,16 @@
 const base=new URL('./',self.location.href).pathname
 const prefix='av-rack@'+base+'|'
-const version=prefix+'mobile-27'
+const version=prefix+'mobile-28'
 const at=p=>base+p.slice(1)
 const shell = ['/', '/optical.js','/desk.js','/app.webmanifest','/rack-192.png','/rack-512.png','/rack-maskable.png',
   '/install.js','/studio.js','/model.js','/project.js','/view.js','/catalog.js','/brands.js','/zoom.js','/equipment.js','/library.js','/studio.css','/about.html']
+// Versioned entry resources prevent browsers mixing a newly deployed HTML file with old JS or CSS.
+const revisioned=new Set(['/studio.js','/studio.css','/library.js'])
+const shellUrl=p=>at(p)+(revisioned.has(p)?'?v=28':'')
 const cad = ['/reader.js','/dist/libredwg-web.js','/wasm/libredwg-web.js','/wasm/libredwg-web.wasm']
 self.addEventListener('install', event => event.waitUntil((async()=>{
   const cache = await caches.open(version)
-  await cache.addAll(shell.map(url=>new Request(at(url),{cache:'reload'})))
+  await cache.addAll(shell.map(url=>new Request(shellUrl(url),{cache:'reload'})))
   await self.skipWaiting()
 })()))
 self.addEventListener('activate', event => event.waitUntil((async()=>{
@@ -24,12 +27,13 @@ self.addEventListener('fetch',event=>{
   if(!shell.includes(path)&&!cad.includes(path))return
   event.respondWith((async()=>{
     const cache=await caches.open(version)
-    const saved=await cache.match(at(path))
-    if(saved && cad.includes(path))return saved
+    const cacheUrl=revisioned.has(path)?at(path)+url.search:at(path)
+    const saved=await cache.match(cacheUrl)
+    if(saved&&(cad.includes(path)||revisioned.has(path)&&url.search==='?v=28'))return saved
     try{
       const res=await fetch(req,{signal:AbortSignal.timeout(cad.includes(path)?55000:6000)})
       if(!res.ok||res.redirected)return saved||res
-      if(!url.search)await cache.put(at(path),res.clone()).catch(()=>{})
+      if(!url.search||revisioned.has(path)&&url.search==='?v=28')await cache.put(cacheUrl,res.clone()).catch(()=>{})
       return res
     }catch{
       return saved||Response.error()

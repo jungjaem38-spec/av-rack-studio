@@ -28,6 +28,32 @@ export function planTemplatePlacement(r,device,index=-1,preferredStart){
  const next={...r,items},error=check(next)
  return error?fail(error):{next,item,error:''}
 }
+// Copy a compact block of selected devices, ordered from the bottom of the rack upward.
+// Placement is atomic: no other devices or reserved gaps are moved or replaced.
+export function copyDeviceSelection(r,indices){
+ const chosen=[...new Set(indices)].map(i=>r.items[i])
+ if(!chosen.length||chosen.some(e=>!e||isSpace(e)||validateTemplate(e)))return {error:'복사할 장비를 선택하세요.'}
+ const devices=chosen.sort((a,b)=>a.start-b.start).map(({start,...device})=>structuredClone(device))
+ return {devices,error:''}
+}
+export function validateDeviceClipboard(devices){
+ if(!Array.isArray(devices)||!devices.length||devices.length>60||devices.some(e=>!e||isSpace(e)||validateTemplate(e)))return '복사 장비 정보가 올바르지 않습니다.'
+ if(devices.reduce((sum,e)=>sum+e.u,0)>60)return '복사 장비의 총 U가 너무 큽니다.'
+ return ''
+}
+export function planDeviceClipboard(r,devices,preferredStart){
+ const fail=error=>({error})
+ const invalid=validateDeviceClipboard(devices)
+ if(invalid)return fail(invalid)
+ if(devices.some(e=>e.d>r.inner))return fail('장비 깊이가 실장 가능 깊이 범위를 벗어납니다.')
+ const u=devices.reduce((sum,e)=>sum+e.u,0)
+ const start=preferredStart??stats(r,-1,u).first
+ if(!start||!Number.isInteger(start)||start<1||start+u-1>r.units)return fail('연속 '+u+'U 빈 공간이 없습니다.')
+ let cursor=start
+ const added=devices.map(device=>{const e={...structuredClone(device),start:cursor};cursor+=e.u;return e})
+ const next={...r,items:[...r.items,...added]},error=check(next)
+ return error?fail(error):{next,added,start,u,error:''}
+}
 let opening
 function database(){
  if(!opening)opening=new Promise((resolve,reject)=>{
