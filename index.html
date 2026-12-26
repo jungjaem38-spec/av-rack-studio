@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./rack-192.png">
 <link rel="apple-touch-icon" href="./rack-192.png">
 <script defer src="./install.js"></script>
-<link rel="stylesheet" href="studio.css?v=29"><script type="module" src="studio.js?v=29"></script>
+<link rel="stylesheet" href="studio.css?v=30"><script type="module" src="studio.js?v=30"></script>
 </head>
 <body>
 <header>
@@ -81,7 +81,7 @@
 <div class="line"><h2>사람과 비교</h2><label class="switch"><input type="checkbox" id="person" aria-label="사람 표시"><i></i></label></div>
 <div class="human"><input aria-label="비교 신장" id="range" type="range" min="130" max="210"><label><input type="number" id="stature" aria-label="키 (cm)" min="130" max="210">cm</label></div>
 </div>
-<div id="inventory" hidden><div class="line"><h2 id="inventoryTitle">실장 장비</h2><button id="clear">모두 비우기</button></div><p class="hint">복사할 장비 왼쪽의 체크박스를 선택한 뒤 선택 복사를 누르세요.</p><div class="deviceCopyBar"><div id="selectionCount" role="status">장비를 체크하세요.</div><div class="deviceCopyActions"><button type="button" id="deviceCopy" disabled>선택 복사</button><button type="button" id="devicePaste" disabled>장비 붙여넣기</button></div><div id="deviceClipboardStatus" role="status">복사된 장비 없음</div><div id="deviceClipboardHint" hidden></div></div><div id="rows"></div><span id="moved" role="status" class="srOnly"></span></div>
+<div id="inventory" hidden><div class="line"><h2 id="inventoryTitle">실장 장비</h2><button id="clear">모두 비우기</button></div><p class="hint">장비를 체크하면 선택 복사 또는 선택 삭제할 수 있습니다.</p><div class="deviceCopyBar"><div class="deviceSelectionActions"><div id="selectionCount" role="status">장비를 체크하세요.</div><button type="button" id="deviceDelete" disabled>선택 삭제</button></div><div class="deviceCopyActions"><button type="button" id="deviceCopy" disabled>선택 복사</button><button type="button" id="devicePaste" disabled>장비 붙여넣기</button></div><div id="deviceClipboardStatus" role="status">복사된 장비 없음</div><div id="deviceClipboardHint" hidden></div></div><div id="rows"></div><span id="moved" role="status" class="srOnly"></span></div>
 <button class="primary wide" id="add" data-icon="plus">장비 추가</button>
 </aside>
 <section class="card preview">

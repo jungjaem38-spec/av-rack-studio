@@ -1,8 +1,8 @@
 import {sections,rail} from './desk.js'
 import {casterLift,wheelDiameter,overallHeight} from './model.js'
-import {frontPresets,catalogArt} from './catalog.js?v=29'
+import {frontPresets,catalogArt} from './catalog.js?v=30'
 import {opticalFor,opticalArt,opticalThumbnail} from './optical.js'
-export {frontPresets} from './catalog.js?v=29'
+export {frontPresets} from './catalog.js?v=30'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 // EIA-310 universal spacing: 1U = 44.45 mm, 3 holes on each post.
 // Center offsets from the top of each U: 6.35, 22.225, 38.10 mm.

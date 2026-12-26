@@ -1,8 +1,8 @@
 import {sections,rail,resizeDesk,widths,withItems} from './desk.js'
-import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement, copyDeviceSelection, validateDeviceClipboard, planDeviceClipboard} from './library.js?v=29'
+import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement, copyDeviceSelection, validateDeviceClipboard, planDeviceClipboard} from './library.js?v=30'
 import {mountZoom} from './zoom.js'
-import {equipment,details,mark} from './equipment.js?v=29'
-import {drawRacks,frontPreview,frontPresets} from './view.js?v=29'
+import {equipment,details,mark} from './equipment.js?v=30'
+import {drawRacks,frontPreview,frontPresets} from './view.js?v=30'
 import {MAX_RACKS,newProject,parseProject,selected,selectRack,replaceRack,appendRack,deleteRack,copyRack,pasteRack} from './project.js'
 import {example,check,stats,segments,isSpace,deviceCount,moveDevice,planSpace,casterPresets,casterSpec,wheelDiameter,overallHeight} from './model.js'
 const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s
@@ -85,6 +85,8 @@ const pasteIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke=
 function renderDeviceSelection(){
  const count=deviceSelection.size
  $('deviceCopy').disabled=!count
+ $('deviceDelete').disabled=!count
+ $('deviceDelete').textContent='선택 삭제'+(count?' ('+count+')':'')
  $('deviceCopy').innerHTML=copyIcon+'선택 복사'+(count?' ('+count+')':'')
  $('selectionCount').textContent=count?count+'대 선택됨':'장비를 체크하세요.'
  for(const box of $('rows').querySelectorAll('.selectDevice')){
@@ -115,6 +117,15 @@ function copySelectedDevices(){
  renderDeviceClipboard()
  toast(deviceClipboard.length+'대 장비 복사 완료')
 }
+function deleteSelectedDevices(){
+ const items=r.items.filter((e,i)=>deviceSelection.has(i)&&!isSpace(e))
+ const count=items.length
+ if(!count)return
+ const target=unit.desk?r.label:'RACK '+(project.active+1)
+ if(!confirm(target+'의 선택 장비 '+count+'대를 삭제할까요?\n삭제한 위치는 빈 공간으로 유지됩니다.'))return
+ if(!commit({...r,items:r.items.filter((e,i)=>isSpace(e)||!deviceSelection.has(i))}))return
+ toast(count+'대 장비 삭제 완료')
+}
 function pasteDevice(start){
  if(!deviceClipboard)return toast('먼저 장비를 복사하세요.')
  const plan=planDeviceClipboard(r,deviceClipboard,start)
@@ -127,6 +138,7 @@ function pasteDevice(start){
  toast(plan.added.length+'대 장비 · '+at+' 붙여넣기 완료')
 }
 $('deviceCopy').onclick=copySelectedDevices
+$('deviceDelete').onclick=deleteSelectedDevices
 $('devicePaste').innerHTML=pasteIcon+'장비 붙여넣기'
 $('devicePaste').onclick=()=>pasteDevice()
 function renderClipboard(){
@@ -294,7 +306,7 @@ function render(){
    const selectLabel=document.createElement('label'),box=document.createElement('input')
    selectLabel.className='deviceSelectLabel'
    box.type='checkbox';box.className='selectDevice';box.dataset.index=i
-   box.setAttribute('aria-label',name.textContent+' '+loc.textContent+' 복사 선택')
+   box.setAttribute('aria-label',name.textContent+' '+loc.textContent+' 선택')
    box.checked=deviceSelection.has(i)
    box.onchange=()=>{if(box.checked)deviceSelection.add(i);else deviceSelection.delete(i);renderDeviceSelection()}
    selectLabel.append(box);row.append(selectLabel)

@@ -1,4 +1,4 @@
-import {brandPresets} from './brands.js?v=29'
+import {brandPresets} from './brands.js?v=30'
 import {opticalPresets} from './optical.js'
 // Unbranded illustrative panels. Optical preset dimensions are documented in the help page.
 export const categories=[{id:'all',name:'전체'},{id:'audio',name:'Audio',keywords:'오디오 음향 audio sound'},{id:'video',name:'Video',keywords:'비디오 영상 video'},{id:'network',name:'Network',keywords:'네트워크 통신 network LAN'},{id:'power',name:'Power',keywords:'전원 전력 power'},{id:'pa',name:'PA',keywords:'방송 구내방송 공공방송 digital PA public address 인터엠 Inter-M'},{id:'controller',name:'Controller',keywords:'통합제어 제어기 제어 컨트롤러 controller control RS-232 RS-485 AMX Crestron'},{id:'etc',name:'Etc',keywords:'기타 악세서리 액세서리 etc'}]
