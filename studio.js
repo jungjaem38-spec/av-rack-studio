@@ -10,11 +10,15 @@ const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${icons[b.dataset.icon]}"/></svg>`))
 $('open').setAttribute('aria-label','구성 불러오기')
 let project=newProject(),unit=selected(project),r=rail(unit),scene=null,angle=0,pitch=0,iso=false,dims=true,toastTimer,frame
-let rackClipboard=null
+let rackClipboard=null,deviceClipboard=null
 const key='av-rack-studio-v1:'+new URL('./',import.meta.url).pathname
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved){project=parseProject(saved);unit=selected(project),r=rail(unit)}}catch{}
-const clipboardKey=key+':rack-copy'
+const clipboardKey=key+':rack-copy',deviceClipboardKey=key+':device-copy'
 try{const saved=JSON.parse(sessionStorage.getItem(clipboardKey));if(saved&&!check(saved))rackClipboard=saved}catch{}
+try{
+ const saved=JSON.parse(sessionStorage.getItem(deviceClipboardKey))
+ if(saved&&!isSpace(saved)&&!validateTemplate(saved))deviceClipboard=saved
+}catch{}
 function toast(msg){txt('toast',msg);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
 function persist(){
  try{localStorage.setItem(key,JSON.stringify(project));txt('status','이 브라우저에 자동 저장되었습니다.')}catch{txt('status','자동 저장 공간이 부족합니다. 구성 저장으로 파일을 받으세요.')}
@@ -72,6 +76,42 @@ function renderRackStrip(){
  $('rackRemove').disabled=project.racks.length<=1
  renderClipboard()
 }
+// Keep single-device copying independent of the rack-configuration clipboard.
+const copyIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'
+const pasteIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M12 11v6m-3-3h6"/></svg>'
+function renderDeviceClipboard(){
+ const plan=deviceClipboard?planTemplatePlacement(r,deviceClipboard):null
+ $('devicePaste').disabled=!plan||!!plan.error
+ txt('deviceClipboardStatus',deviceClipboard?'복사: '+deviceClipboard.name+' · '+deviceClipboard.u+'U':'복사된 장비 없음')
+ txt('deviceClipboardHint',plan?.error||'')
+ $('deviceClipboardHint').hidden=!plan?.error
+ for(const button of $('rows').querySelectorAll('.pasteItem')){
+  const low=Number(button.dataset.low),high=Number(button.dataset.high)
+  button.hidden=!plan||!!plan.error||deviceClipboard.u>high-low+1
+  button.title=button.hidden?'빈 공간에 붙여넣기':deviceClipboard.name+' · '+low+'U부터 붙여넣기'
+  button.setAttribute('aria-label',button.title)
+ }
+}
+function copyDevice(e){
+ if(!e||isSpace(e)||validateTemplate(e))return toast('복사할 장비 정보를 확인하세요.')
+ const {start,...item}=e
+ deviceClipboard=structuredClone(item)
+ try{sessionStorage.setItem(deviceClipboardKey,JSON.stringify(deviceClipboard))}catch{}
+ renderDeviceClipboard()
+ toast(e.name+' · '+e.u+'U 복사 완료')
+}
+function pasteDevice(start){
+ if(!deviceClipboard)return toast('먼저 장비를 복사하세요.')
+ const plan=planTemplatePlacement(r,deviceClipboard,-1,start)
+ if(plan.error)return toast(plan.error)
+ if(!commit(plan.next))return
+ const item=plan.item,at=item.start+(item.u>1?'–'+(item.start+item.u-1):'')+'U'
+ const row=$('rows').querySelector('[data-item="'+(plan.next.items.length-1)+'"]')
+ row?.classList.add('moved')
+ toast(item.name+' · '+at+' 붙여넣기 완료')
+}
+$('devicePaste').innerHTML=pasteIcon+'장비 붙여넣기'
+$('devicePaste').onclick=()=>pasteDevice()
 function renderClipboard(){
  $('rackPaste').disabled=!rackClipboard
  txt('rackClipboardStatus',rackClipboard?'복사됨 · '+rackClipboard.units+'U · 장비 '+deviceCount(rackClipboard)+'대':'복사된 구성 없음')
@@ -234,6 +274,20 @@ function render(){
    button.onclick=()=>openSpace(i??-1,low,high)
   }
   row.append(button)
+  if(device){
+   const copy=document.createElement('button')
+   copy.type='button';copy.className='copyItem';copy.title=name.textContent+' 복사'
+   copy.setAttribute('aria-label',copy.title);copy.innerHTML=copyIcon+'<span>복사</span>'
+   copy.onclick=()=>copyDevice(e)
+   row.append(copy)
+  }else if(!e){
+   const paste=document.createElement('button')
+   paste.type='button';paste.className='pasteItem';paste.hidden=true
+   paste.dataset.low=low;paste.dataset.high=high
+   paste.innerHTML=pasteIcon+'<span>붙여넣기</span>'
+   paste.onclick=()=>pasteDevice(low)
+   row.append(paste)
+  }
   for(const step of [-1,1]){
    const move=document.createElement('button'),up=step<0
    move.type='button';move.className=up?'up':'down'
@@ -248,6 +302,7 @@ function render(){
   $('rows').append(row)
  })
  $('clear').disabled=!r.items.length
+ renderDeviceClipboard()
  redraw()
 }
 function changeUnits(n){

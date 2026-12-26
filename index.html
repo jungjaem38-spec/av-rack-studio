@@ -81,7 +81,7 @@
 <div class="line"><h2>사람과 비교</h2><label class="switch"><input type="checkbox" id="person" aria-label="사람 표시"><i></i></label></div>
 <div class="human"><input aria-label="비교 신장" id="range" type="range" min="130" max="210"><label><input type="number" id="stature" aria-label="키 (cm)" min="130" max="210">cm</label></div>
 </div>
-<div id="inventory" hidden><div class="line"><h2 id="inventoryTitle">실장 장비</h2><button id="clear">모두 비우기</button></div><p class="hint">위에서 아래 순서입니다. 장비 또는 빈 공간을 눌러 수정하고 화살표로 인접 구간과 교환하세요.</p><div id="rows"></div><span id="moved" role="status" class="srOnly"></span></div>
+<div id="inventory" hidden><div class="line"><h2 id="inventoryTitle">실장 장비</h2><button id="clear">모두 비우기</button></div><p class="hint">장비를 누르면 수정, 화살표로 순서를 변경합니다. 장비의 복사 버튼을 누른 뒤 붙여넣으세요.</p><div class="deviceCopyBar"><div id="deviceClipboardStatus" role="status">복사된 장비 없음</div><button type="button" id="devicePaste" disabled>장비 붙여넣기</button><div id="deviceClipboardHint" hidden></div></div><div id="rows"></div><span id="moved" role="status" class="srOnly"></span></div>
 <button class="primary wide" id="add" data-icon="plus">장비 추가</button>
 </aside>
 <section class="card preview">
