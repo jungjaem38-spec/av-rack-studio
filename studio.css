@@ -346,3 +346,14 @@ button{touch-action:manipulation}
 #rackPlan h3{margin:5px 0 0;background:#edf3ff;color:#2457c3;font-size:14px;border-radius:8px}
 #view [data-zone]{cursor:pointer}
 @media(max-width:600px){.rackManage{flex-wrap:wrap}#rackStrip{flex:1 1 100%}}
+
+#customPreset{margin:2px 0 8px;color:#365780;background:white;border:1px solid #c9d7eb;font-size:13px}
+#customPreset[aria-pressed=true]{color:#2858bb;background:#e5efff;border-color:#2b65db}
+#customImagePanel{padding:8px;background:#fff;border:1px solid #dbe3ef;border-radius:8px;margin-bottom:8px}
+#customImagePanel input{height:auto;padding:6px;min-width:0;font-size:12px}
+#customImageStatus{margin-top:5px}
+#legacyPhoto{margin-top:6px}
+#removeCustomImage{height:30px;font-size:12px}
+#presetGrid .presetOption small{font:600 10px/1.25 system-ui;letter-spacing:0;color:#426392}
+#eu:disabled{background:#e7eaf0;color:#6c788a;opacity:1;cursor:not-allowed}
+#uLockHint{font:500 10px/1.4 system-ui;letter-spacing:0;color:#65748a;margin-top:4px}

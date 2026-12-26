@@ -138,7 +138,12 @@
 <input id="presetSearch" type="search" placeholder="예) FDF, 광 to SDI, HDMI, DSP" autocomplete="off">
 <div id="presetCategories" role="group" aria-label="장비 이미지 분류"></div>
 <p id="basicImageHint" class="hint" role="status">장비 이름과 별개로 원하는 전면 형태를 선택하세요.</p>
-<div id="legacyPhoto" hidden><img id="legacyFront" alt="기존 등록 사진"><span>기존 사진 유지 중 · 기본 이미지를 선택하면 교체됩니다.</span></div>
+<button type="button" id="customPreset" class="wide" aria-pressed="true">이미지 없음 / 직접 커스텀</button>
+<div id="customImagePanel">
+<label for="customImageInput">사용자 전면 이미지 (선택)</label><input type="file" id="customImageInput" accept="image/jpeg,image/png,image/webp">
+<p id="customImageStatus" class="hint" role="status"></p>
+<div id="legacyPhoto" hidden><img id="legacyFront" alt="사용자 전면 이미지"><button type="button" id="removeCustomImage">이미지 제거</button></div>
+</div>
 <p id="presetCount" role="status"></p>
 <div id="presetGrid" role="group" aria-label="기본 장비 이미지"></div>
 <div id="opticalMount" hidden>
@@ -153,7 +158,7 @@
 <label>깊이 (mm)<input id="ed" required type="number" min="1" max="2000" step="any"></label>
 </div>
 </fieldset>
-<div class="pair"><label>사용 공간 (U)<input required id="eu" type="number" min="1"></label><label>시작 위치 (아래부터)<input required id="start" type="number" min="1"></label></div>
+<div class="pair"><label>사용 공간 (U)<input required id="eu" type="number" min="1" aria-describedby="uLockHint"><small id="uLockHint" hidden>기본 이미지의 U 고정</small></label><label>시작 위치 (아래부터)<input required id="start" type="number" min="1"></label></div>
 <p id="check" role="status"></p><p id="libraryStatus" role="status"></p><button id="saveLibrary" type="button" class="wide">라이브러리에 저장</button><div class="line"><button id="del" type="button">삭제</button><button type="submit" class="primary" id="commit">랙에 배치</button></div></div>
 </form></dialog>
 <div id="toast" role="status" hidden></div>

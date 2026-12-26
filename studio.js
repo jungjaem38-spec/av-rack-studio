@@ -2,7 +2,7 @@ import {sections,rail,resizeDesk,widths,withItems} from './desk.js'
 import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement} from './library.js'
 import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
-import {drawRacks,frontPreview} from './view.js'
+import {drawRacks,frontPreview,frontPresets} from './view.js'
 import {MAX_RACKS,newProject,parseProject,selected,selectRack,replaceRack,appendRack,deleteRack,copyRack,pasteRack} from './project.js'
 import {example,check,stats,segments,isSpace,deviceCount,moveDevice,planSpace,casterPresets,casterSpec,wheelDiameter,overallHeight} from './model.js'
 const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s
@@ -352,32 +352,35 @@ $('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').oncl
 $('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
 let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,libraryRequest=0,spaceMode=false,spaceReturnCad=false
 const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
-let presetDraft=null
+let presetDraft=null,presetLock=null
 const extras=equipment($,verify,toast,applyPreset)
+function lockedU(){return !cad&&!spaceMode?presetLock:null}
+function syncPresetLock(){
+ const u=lockedU(),field=$('eu')
+ field.disabled=u!==null;$('uLockHint').hidden=u===null
+ if(u!==null)field.value=u
+}
 function applyPreset(preset){
  const ids=['ew','eh','ed','eu','start']
- const audioIO=/^audio-io(?:-(?:1|2|4|8)u)?$/.test(preset.type)
- if(preset.blank||preset.category==='optical'||audioIO){
+ if(preset.type){
   if(!presetDraft)presetDraft={before:Object.fromEntries(ids.map(id=>[id,$(id).value])),auto:{}}
+  const previous=presetDraft.auto
   $('ew').value=preset.w??482.6;$('eh').value=preset.h??(preset.u*44.45-2).toFixed(2)
-  if(audioIO){
-   // No manufacturer depth is assumed for a generic stagebox.
-   if(presetDraft.auto.ed!==undefined&&$('ed').value===presetDraft.auto.ed)$('ed').value=presetDraft.before.ed
-  }else $('ed').value=preset.d??2
-  $('eu').value=preset.u
-  position()
+  if(preset.blank||preset.category==='optical')$('ed').value=preset.d??2
+  else if(previous.ed!==undefined&&$('ed').value===previous.ed)$('ed').value=presetDraft.before.ed
+  presetLock=preset.u;$('eu').value=preset.u;position()
   presetDraft.auto=Object.fromEntries(ids.map(id=>[id,$(id).value]))
- }else if(presetDraft){
-  // Keep any manual changes when returning to an illustration without preset dimensions.
-  for(const id of ids)if($(id).value===presetDraft.auto[id])$(id).value=presetDraft.before[id]
-  presetDraft=null
+  $('name').value=preset.name
+ }else{
+  // Custom mode restores any unchanged automatic fields and allows free U and photo input.
+  if(presetDraft)for(const id of ids)if($(id).value===presetDraft.auto[id])$(id).value=presetDraft.before[id]
+  presetDraft=null;presetLock=null
  }
- // Each explicit image selection also selects its display name; it remains editable afterwards.
- $('name').value=preset.name
+ syncPresetLock()
 }
 function method(use){
  if(spaceMode&&use)return
- cancel();cad=use;libraryMode=false;libraryRequest++;$('deviceLibrary').hidden=true;$('editorFields').hidden=false;$('libraryTab').classList.remove('on');$('photos').hidden=cad
+ cancel();if(use)extras.end();cad=use;libraryMode=false;libraryRequest++;$('deviceLibrary').hidden=true;$('editorFields').hidden=false;$('libraryTab').classList.remove('on');$('photos').hidden=cad
  $('manual').classList.toggle('on',!cad);$('cad').classList.toggle('on',cad);$('importer').hidden=!cad
  $('drawing').hidden=!cad||!pic
  $('file').value='';txt('cadinfo',pic?'저장한 전면도입니다. 새 도면을 선택하면 교체됩니다.':'전면도 한 개가 있는 DWG를 선택하세요. 최대 15MB까지 이 기기에서만 처리합니다.')
@@ -405,8 +408,9 @@ function setSpaceMode(enabled){
  if(!enabled&&spaceReturnCad){spaceReturnCad=false;method(true)}else verify()
 }
 function edit(i,preferredStart,preferredU){
- editing=i;spaceMode=false;spaceReturnCad=false;libraryMode=false;presetDraft=null
+ editing=i;spaceMode=false;spaceReturnCad=false;libraryMode=false;presetDraft=null;presetLock=null
  const e=r.items[i],device=isSpace(e)?undefined:e
+ if(device?.type&&!device.photo&&!device.pic&&frontPresets.some(p=>p.type===device.type))presetLock=device.u
  pic=device?.pic;geom=null;$('libraryStatus').textContent='';$('librarySearch').value=''
  const values={name:'',model:'',maker:'',ew:device?.w??482.6,eh:device?.h??44,ed:device?.d??Math.min(300,r.inner),eu:e?.u??preferredU??1,start:e?.start??preferredStart??(stats(r).first||1)}
  for(const id in values)$(id).value=device?.[id]??values[id]
@@ -448,7 +452,7 @@ $('del').onclick=()=>{
  if(commit({...r,items:r.items.filter((_,i)=>i!==editing)})){$('editor').close();tab(true);if(gap)toast('지정 빈 공간을 해제했습니다.')}
 }
 function template(){
- const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:val('eu'),d:val('ed')}
+ const e={name:$('name').value.trim(),maker:$('maker').value.trim(),model:$('model').value.trim(),w:val('ew'),h:val('eh'),u:lockedU()??val('eu'),d:val('ed')}
  if(cad&&pic)e.pic=pic
  Object.assign(e,extras.values(cad))
  return e
@@ -521,6 +525,7 @@ $('saveLibrary').onclick=async()=>{
 }
 function verify(){
  if(libraryMode)return false
+ syncPresetLock()
  if(spaceMode)return !verifySpace().error
  extras.preview(cad)
  const err=!cad&&extras.loading()?'사진을 처리하고 있습니다.':busy?'도면 처리 중입니다.':cad&&!pic?'DWG를 선택하거나 직접 입력을 이용하세요.':check(proposal())
@@ -529,6 +534,7 @@ function verify(){
  return !err
 }
 function suggest(){
+ if(lockedU()!==null)return syncPresetLock()
  const u=Math.ceil(val('eh')/44.45-1e-6)
  $('eu').value=u;position()
 }

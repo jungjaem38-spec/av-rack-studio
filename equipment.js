@@ -59,7 +59,7 @@ export function details($,r,edit,openSpace,selectZone){
 
 export function equipment($,verify,toast,onPreset=()=>{}){
  const palette=$('palette'),buttons=[],categoryButtons=new Map(),previewCache=new Map()
- let color,photo,deviceType='',category='all',excluded=false
+ let color,photo,deviceType='',category='all',excluded=false,pending=false,serial=0
  const presetButtons=[]
  for(const c of categories){
   const button=document.createElement('button')
@@ -70,7 +70,7 @@ export function equipment($,verify,toast,onPreset=()=>{}){
  }
  function renderPresets(){
   for(const [id,button] of categoryButtons)button.setAttribute('aria-pressed',id===category)
-  const options=searchPresets(category,$('presetSearch').value)
+  const options=searchPresets(category,$('presetSearch').value).filter(p=>p.type)
   const grid=$('presetGrid');grid.replaceChildren();presetButtons.length=0;grid.scrollTop=0
   $('presetCount').textContent=options.length+'종'
   if(!options.length){
@@ -88,12 +88,18 @@ export function equipment($,verify,toast,onPreset=()=>{}){
     button.classList.add('opticalOption')
     meta.textContent=preset.u+'U · '+(preset.ears?'랙 날개':'19인치')
     button.append(meta)
+   }else{
+    const meta=document.createElement('small');meta.textContent=preset.u+'U';button.append(meta)
    }
    button.onclick=()=>{
-    deviceType=preset.type;photo=null;excluded=true
+    end();deviceType=preset.type;photo=null;excluded=true;$('customImageInput').value=''
     onPreset(preset);show()
    }
   }
+ }
+ $('customPreset').onclick=()=>{
+  end();deviceType='';excluded=true
+  onPreset(frontPresets.find(p=>!p.type));show()
  }
  $('presetSearch').oninput=()=>{if(category!=='optical')category='all';renderPresets()}
  $('presetSearch').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
@@ -111,21 +117,57 @@ export function equipment($,verify,toast,onPreset=()=>{}){
  const custom=document.createElement('input')
  custom.type='color';custom.title='직접 색상 선택';custom.setAttribute('aria-label',custom.title)
  custom.oninput=()=>paint(custom.value);palette.append(custom)
+ function end(){serial++;pending=false}
  function show(){
   for(const [preset,button] of presetButtons)button.setAttribute('aria-pressed',!photo&&preset.type===deviceType)
-  const selected=frontPresets.find(p=>p.type===deviceType)?.name||'기본 패널'
-  $('basicImageHint').textContent=photo?'기존 사진 적용 중':'선택: '+selected
-  $('legacyPhoto').hidden=!photo
+  const customMode=!deviceType
+  $('customPreset').setAttribute('aria-pressed',customMode)
+  $('customImagePanel').hidden=!customMode
+  const selected=frontPresets.find(p=>p.type===deviceType)
+  $('basicImageHint').textContent=customMode?'직접 입력 · 사용 U를 자유롭게 설정하세요.':'선택: '+(selected?.name||deviceType)+' · 사용 U 고정'
+  $('legacyPhoto').hidden=!customMode||!photo
   if(photo)$('legacyFront').src=photo
   else $('legacyFront').removeAttribute('src')
+  $('customImageStatus').textContent=pending?'이미지 처리 중…':photo?'사용자 전면 이미지 적용 중':'이미지 없이도 배치할 수 있습니다.'
   verify()
  }
  function begin(e,all){
-  paint(e?.color);deviceType=e?.type||'';photo=e?.photo;excluded=!!e?.noPhoto
+  end();deviceType=e?.photo?'':e?.type||'';photo=e?.photo;excluded=!!e?.noPhoto;paint(e?.color)
   category=frontPresets.find(p=>p.type===deviceType&&deviceType)?.category||'all'
+  $('customImageInput').value=''
   $('presetSearch').value='';renderPresets();show()
   const models=new Set(all.map(item=>item.model).filter(Boolean))
   $('knownModels').replaceChildren(...Array.from(models).map(s=>new Option(s,s)))
+ }
+ $('removeCustomImage').onclick=()=>{end();photo=null;excluded=true;$('customImageInput').value='';show()}
+ $('customImageInput').onchange=async event=>{
+  const file=event.target.files?.[0];if(!file||deviceType)return
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024){
+   event.target.value='';toast('15MB 이하 JPG, PNG 또는 WebP를 선택하세요.');return
+  }
+  const token=++serial;pending=true;show()
+  let url
+  try{
+   url=URL.createObjectURL(file)
+   const image=new Image()
+   await new Promise((ok,fail)=>{image.onload=ok;image.onerror=fail;image.src=url})
+   if(token!==serial||deviceType)return
+   const w=image.naturalWidth,h=image.naturalHeight
+   if(!w||!h)throw Error('invalid size')
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+   let data
+   for(const limit of [1200,800,480,240]){
+    const scale=Math.min(1,limit/Math.max(w,h))
+    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale))
+    ctx.fillStyle='#1c2635';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height)
+    data=canvas.toDataURL('image/jpeg',.85)
+    if(data.length<=250000&&data.startsWith('data:image/jpeg;base64,'))break
+    data=null
+   }
+   if(!data)throw Error('size')
+   photo=data;excluded=false
+  }catch{if(token===serial){event.target.value='';toast('이미지를 처리할 수 없습니다. 다른 파일을 선택하세요.')}}
+  finally{if(url)URL.revokeObjectURL(url);if(token===serial){pending=false;show()}}
  }
  function values(cad){
   const data=color?{color,type:deviceType}:{type:deviceType}
@@ -147,5 +189,5 @@ export function equipment($,verify,toast,onPreset=()=>{}){
   $('mountImage').src=frontPreview(e)
   $('mountInfo').textContent=(w<465.1?'본체 폭 '+w+' mm · 장착 폭 482.6 mm. 전용 키트나 선반의 규격을 확인하세요.':'제품에 맞게 치수를 수정할 수 있습니다.')+(deviceType.startsWith('opt-cvbs')?' 4채널 CVBS 예시이며 KTX-4 실측 규격은 미확인입니다.':'')
  }
- return {values,begin,preview,end:()=>{},remember:()=>{},loading:()=>false}
+ return {values,begin,preview,end,remember:()=>{},loading:()=>pending}
 }
