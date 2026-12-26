@@ -24,12 +24,35 @@
 <main>
 <aside class="card">
 <div id="rackContext" aria-live="polite"></div>
+<section id="zonePanel" hidden>
+<div id="zoneGrid" role="group" aria-label="실장 구역 선택"></div>
+<p id="zoneHint" class="hint"></p>
+</section>
 <nav class="tabs"><button class="on" id="specTab" data-icon="settings">랙 설정</button><button id="listTab" data-icon="layers">장비 목록 <b id="count"></b></button></nav>
 <div id="spec">
+<section id="deskSpec" hidden>
+<div class="line"><h2>RACK DESK</h2><a href="about.html#desks" target="_blank" rel="noopener" class="hint">제품 규격 안내 ↗</a></div>
+<div id="baySizes" role="group" aria-label="데스크 크기"></div>
+<div class="pair">
+<label>상부 U / 베이<input type="number" id="upper" min="0" max="20" inputmode="numeric"></label>
+<label>하부 U / 베이<input type="number" id="lower" min="0" max="20" inputmode="numeric"></label>
+</div>
+<div id="upperChoices" aria-label="상부 용량 예시" role="group"></div>
+<p class="hint">상부 예시를 선택하거나 위에 직접 입력하세요. 0U로 설정하면 해당 단이 사라집니다.</p>
+<div id="deskSummary" aria-live="polite"></div>
+<div class="pair">
+<label>상부 실장 깊이 (mm)<input type="number" id="upperDepth" min="100"></label>
+<label>하부 실장 깊이 (mm)<input type="number" id="lowerDepth" min="100"></label>
+</div>
+<label class="topField">상판 높이 (mm) · 바퀴 제외<input type="number" id="top" min="600" max="1250"></label>
+<p class="hint">실장 깊이와 상판 높이는 예시입니다. 제품 도면에 맞게 수정하세요.</p>
+</section>
+<section id="rackSpec">
 <div class="line"><h2>랙 용량</h2><span class="hint">19인치 표준</span></div>
 <div id="sizes" class="grid3"></div>
 <div class="stepper"><button id="minus" aria-label="1U 줄이기">−</button><input id="units" aria-label="랙 용량 직접 입력" inputmode="numeric" maxlength="5"><button id="plus" aria-label="1U 늘리기">+</button></div>
 <div class="summary">실장 높이 <strong id="rail"></strong></div>
+</section>
 <hr>
 <div class="line"><h2>외형 치수</h2><span class="hint">단위 mm</span></div>
 <div class="grid3">
@@ -37,7 +60,7 @@
 <label>깊이 D<input id="depth" type="number" min="120" max="2000"></label>
 <label>본체 높이 H<input id="height" type="number" max="3500"></label>
 </div>
-<div class="pair"><label>실장 가능 깊이 (mm)<input type="number" min="1" id="inner"></label><label>프레임 색상<select id="finish"><option value="black">블랙</option><option value="silver">실버</option></select></label></div>
+<div class="pair"><label id="innerField">실장 가능 깊이 (mm)<input type="number" min="1" id="inner"></label><label>프레임 색상<select id="finish"><option value="black">블랙</option><option value="silver">실버</option></select></label></div>
 <hr>
 <section id="casterPanel" aria-labelledby="casterHeading">
 <div class="line"><h2 id="casterHeading">랙 바퀴</h2><a class="hint" href="about.html#casters" target="_blank" rel="noopener">규격 안내 ↗</a></div>
@@ -63,18 +86,25 @@
 </aside>
 <section class="card preview">
 <div class="bar"><h2><span class="live"></span>실장 미리보기</h2><div class="segments"><button id="front" class="on" data-icon="front">정면</button><button id="iso" data-icon="cube">3D</button></div></div>
-<div class="rackManage"><div class="rackManageHead"><strong>RACK <span id="rackCount"></span></strong><button type="button" id="rackRemove" title="선택한 RACK 삭제" aria-label="선택한 RACK 삭제">−</button><button type="button" id="rackAdd" title="빈 RACK 추가" aria-label="빈 RACK 추가">+</button></div><div id="rackStrip" role="group" aria-label="편집할 RACK 선택"></div></div>
+<div class="rackManage"><div class="rackManageHead"><strong>RACK <span id="rackCount"></span></strong><button type="button" id="rackRemove" title="선택 항목 삭제" aria-label="선택 항목 삭제">−</button><button type="button" id="rackAdd" title="빈 RACK 추가" aria-label="빈 RACK 추가">+ 랙</button><button type="button" id="deskAdd" aria-haspopup="dialog">+ DESK</button></div><div id="rackStrip" role="group" aria-label="편집할 RACK 선택"></div></div>
 <div class="rackCopyBar"><span id="rackClipboardStatus" role="status">복사된 구성 없음</span><div class="rackCopyButtons"><button type="button" id="rackCopy">구성 복사하기</button><button type="button" id="rackPaste" disabled>구성 붙여넣기</button></div></div>
 <div id="scene">
 <div class="over"><span id="tag"></span><div class="viewTools"><button id="dims" data-icon="measure" class="on" aria-pressed="true">치수</button><button id="fit" data-icon="reset">전체 보기</button></div></div>
 <svg id="view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="전체 랙과 사람 미리보기. RACK을 탭하거나 클릭하여 선택"></svg>
 </div>
 <div id="rackScroll" hidden><label for="rackScrollRange">가로 이동</label><input type="range" id="rackScrollRange" min="0" max="0" step="any" value="0" aria-label="미리보기 가로 이동"></div>
+<button id="deskJump" hidden></button>
 <div class="below"><span id="guide"></span><div class="zoomTools"><button id="shrink" aria-label="축소">−</button><output id="zoomLevel">100%</output><button id="grow" aria-label="확대">+</button></div></div>
 <div id="capacity"><div class="line"><h2>공간 사용률 <strong id="percent"></strong></h2><span id="ratio"></span></div><div class="meter"><i id="fill"></i></div><div class="legend"><span id="used"></span><span id="free"></span><span id="reserved" hidden></span><span id="gap"></span></div></div>
 <div class="previewActions"><button id="details" class="detailBtn" data-icon="layers" aria-haspopup="dialog">RACK 구성 자세히 보기</button>
 <button id="png" class="primary" data-icon="save" title="현재 미리보기를 PNG 이미지로 저장">PNG 저장</button></div>
 </section>
+<dialog id="deskChooser" aria-labelledby="deskTitle">
+<div class="line"><h2 id="deskTitle">RACK DESK 추가</h2><form method="dialog"><button aria-label="닫기">×</button></form></div>
+<p>한 베이당 상부 4U · 하부 10U로 시작합니다. 추가 후 랙 설정에서 변경할 수 있습니다.</p>
+<div id="deskChoices"></div>
+<p>폭은 마스코시스템 규격을 참고했습니다. U 수는 모든 베이에 레일을 설치한 구성 예시입니다.</p>
+</dialog>
 <dialog id="layout" aria-labelledby="layoutTitle">
 <div class="line"><h2 id="layoutTitle">RACK 구성</h2><form method="dialog"><button aria-label="닫기">×</button></form></div>
 <p id="rackInfo"></p>

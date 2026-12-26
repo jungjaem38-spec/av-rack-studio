@@ -1,3 +1,4 @@
+import {sections,rail} from './desk.js'
 import {stats,segments,isSpace,deviceCount,overallHeight} from './model.js'
 export {segments} from './model.js'
 import {frontPreview} from './view.js'
@@ -11,14 +12,22 @@ export function mark(e){
  return el
 }
 const span=(a,b)=>a===b?a+'U':a+'–'+b+'U'
-export function details($,r,edit,openSpace){
+export function details($,r,edit,openSpace,selectZone){
  const {used,max,reserved,available}=stats(r)
  const modal=$('layout'),plan=$('rackPlan')
  $('layoutTitle').textContent=r.units+'U RACK 구성'
  const wheels=r.caster?.enabled?'본체 '+r.height+' mm + '+r.caster.inches+'인치 바퀴 '+r.caster.lift+' mm':'바퀴 없음'
- $('rackInfo').textContent='폭 '+r.width+' × 깊이 '+r.depth+' × 전체 높이 '+overallHeight(r)+' mm\n'+wheels+'\n장비 '+deviceCount(r)+'대 · 사용 '+used+'U · 여유 '+(r.units-used)+'U'+(reserved?' (지정 '+reserved+'U · 배치 가능 '+available+'U)':'')+'\n최대 연속 배치 가능 '+max+'U · 실장 깊이 '+r.inner+' mm'
+ $('rackInfo').textContent='폭 '+r.width+' × 깊이 '+r.depth+' × 전체 높이 '+overallHeight(r)+' mm\n'+wheels+'\n장비 '+deviceCount(r)+'대 · 사용 '+used+'U · 여유 '+(r.units-used)+'U'+(reserved?' (지정 '+reserved+'U · 배치 가능 '+available+'U)':'')+'\n최대 연속 배치 가능 '+max+'U'+(r.desk?'\n'+r.desk.bays+'베이 · 베이당 상부 '+r.desk.upper+'U / 하부 '+r.desk.lower+'U':' · 실장 깊이 '+r.inner+' mm')
  plan.replaceChildren()
- for(const {low,high,e,i} of segments(r)){
+ const rails=r.desk?sections(r.desk).map(s=>rail(r,s.key)):[r]
+ for(const target of rails){
+  const choose=()=>{modal.close();if(r.desk)selectZone(target.key)}
+  if(r.desk){
+   const h=document.createElement('h3')
+   h.textContent=target.label+' · '+stats(target).used+' / '+target.units+'U · 깊이 '+target.inner+' mm'
+   plan.append(h)
+  }
+  for(const {low,high,e,i} of segments(target)){
   const row=document.createElement('button'),place=document.createElement('b'),info=document.createElement('span')
   row.type='button'
   place.textContent=span(low,high)
@@ -35,13 +44,14 @@ export function details($,r,edit,openSpace){
     img.src=e.photo||e.pic||frontPreview(e);img.alt='장비 전면';info.append(img)
    }
    row.append(mark(e),info)
-   row.onclick=()=>{modal.close();edit(i)}
+   row.onclick=()=>{choose();edit(i)}
   }else{
    info.textContent=(e?'지정 빈 공간 ':'빈 공간 ')+(high-low+1)+'U'
    row.className=e?'detailGap reservedGap':'detailGap';row.append(info)
-   row.onclick=()=>{modal.close();openSpace(i??-1,low,high)}
+   row.onclick=()=>{choose();openSpace(i??-1,low,high)}
   }
   plan.append(row)
+  }
  }
  modal.showModal();modal.scrollTop=0
 }

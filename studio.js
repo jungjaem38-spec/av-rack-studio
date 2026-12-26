@@ -1,3 +1,4 @@
+import {sections,rail,resizeDesk,widths,withItems} from './desk.js'
 import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement} from './library.js'
 import {mountZoom} from './zoom.js'
 import {equipment,details,mark} from './equipment.js'
@@ -8,10 +9,10 @@ const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>
 const icons={reset:'M3 5v6h6M4 10a9 9 0 1 1 2 8',folder:'M3 18V5h7l2 3h9v10a1 1 0 0 1-1 1H4zM3 11h18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',settings:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',plus:'M12 4v16M4 12h16',front:'M5 3h14v18H5zM5 9h14M5 15h14',cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',measure:'M3 6v12M21 6v12M3 12h18M8 9v3M16 9v3'}
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${icons[b.dataset.icon]}"/></svg>`))
 $('open').setAttribute('aria-label','구성 불러오기')
-let project=newProject(),r=selected(project),scene=null,angle=0,pitch=0,iso=false,dims=true,toastTimer,frame
+let project=newProject(),unit=selected(project),r=rail(unit),scene=null,angle=0,pitch=0,iso=false,dims=true,toastTimer,frame
 let rackClipboard=null
 const key='av-rack-studio-v1:'+new URL('./',import.meta.url).pathname
-try{const saved=JSON.parse(localStorage.getItem(key));if(saved){project=parseProject(saved);r=selected(project)}}catch{}
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved){project=parseProject(saved);unit=selected(project),r=rail(unit)}}catch{}
 const clipboardKey=key+':rack-copy'
 try{const saved=JSON.parse(sessionStorage.getItem(clipboardKey));if(saved&&!check(saved))rackClipboard=saved}catch{}
 function toast(msg){txt('toast',msg);$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
@@ -19,9 +20,12 @@ function persist(){
  try{localStorage.setItem(key,JSON.stringify(project));txt('status','이 브라우저에 자동 저장되었습니다.')}catch{txt('status','자동 저장 공간이 부족합니다. 구성 저장으로 파일을 받으세요.')}
 }
 function setProject(next){
- project=next;r=selected(project);persist();render()
+ project=next;unit=selected(project),r=rail(unit);persist();render()
 }
 function commit(next){
+ return commitUnit(unit.desk?withItems(unit,next.items):next)
+}
+function commitUnit(next){
  const result=replaceRack(project,next)
  if(result.error){toast(result.error);render();return false}
  setProject(result.project);return true
@@ -34,20 +38,24 @@ function redraw(override){
 const zoom=mountZoom($,{
  is3d:()=>iso,world:()=>scene,
  rotate:(dx,dy)=>{cancelAnimationFrame(frame);angle=(angle+dx)%360;pitch=Math.max(-90,Math.min(90,pitch+dy));redraw()},
- pick:index=>chooseRack(index,true)
+ pick:(index,zone)=>chooseRack(index,true,zone)
 })
 new ResizeObserver(()=>{redraw();zoom.resize()}).observe($('view'))
-function chooseRack(index,reveal=false){
+function chooseRack(index,reveal=false,zone){
  if(!Number.isInteger(index)||index<0||index>=project.racks.length)return
- if(index!==project.active)setProject(selectRack(project,index))
+ const next=selectRack(project,index),target=selected(next)
+ if(zone&&target.desk&&sections(target.desk).some(s=>s.key===zone)){
+  setProject(replaceRack(next,{...target,desk:{...target.desk,active:zone}}).project)
+ }else if(index!==project.active)setProject(next)
  tab(true)
  if(reveal)zoom.reveal(index)
 }
+const unitName=(a=unit,i=project.active)=>(a.desk?'DESK ':'RACK ')+(i+1)
 function renderRackStrip(){
  const strip=$('rackStrip')
  strip.replaceChildren()
  project.racks.forEach((rack,i)=>{
-  const b=document.createElement('button');b.type='button';b.textContent='RACK '+(i+1)+' · '+rack.units+'U'
+  const b=document.createElement('button');b.type='button';b.textContent=unitName(rack,i)+' · '+rack.units+'U'
   b.setAttribute('aria-pressed',i===project.active);b.onclick=()=>chooseRack(i,true)
   strip.append(b)
  })
@@ -57,10 +65,10 @@ function renderRackStrip(){
   if(left<strip.scrollLeft)strip.scrollLeft=left
   else if(left+active.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=left+active.offsetWidth-strip.clientWidth
  }
- txt('rackContext','RACK '+(project.active+1)+' · '+r.units+'U')
- txt('inventoryTitle','RACK '+(project.active+1)+' 실장 장비')
+ txt('rackContext',unitName()+' · '+(unit.desk?unit.desk.bays+'베이 · 총 ':'')+unit.units+'U')
+ txt('inventoryTitle',(unit.desk?r.label:unitName())+' 실장 장비')
  txt('rackCount',project.racks.length+'개')
- $('rackAdd').disabled=project.racks.length>=MAX_RACKS
+ $('deskAdd').disabled=$('rackAdd').disabled=project.racks.length>=MAX_RACKS
  $('rackRemove').disabled=project.racks.length<=1
  renderClipboard()
 }
@@ -71,30 +79,85 @@ function renderClipboard(){
 $('rackCopy').onclick=()=>{
  rackClipboard=copyRack(project)
  try{sessionStorage.setItem(clipboardKey,JSON.stringify(rackClipboard))}catch{}
- renderClipboard();toast('RACK '+(project.active+1)+' 구성을 복사했습니다.')
+ renderClipboard();toast(unitName()+' 구성을 복사했습니다.')
 }
 $('rackPaste').onclick=()=>{
  const result=pasteRack(project,rackClipboard)
  if(result.error)return toast(result.error)
- if(r.items.length&&!confirm('RACK '+(project.active+1)+'의 기존 장비와 지정 빈 공간을 복사한 구성으로 교체할까요? 랙 규격도 함께 변경됩니다.'))return
+ if(stats(unit).occupied&&!confirm(unitName()+'의 기존 장비와 지정 빈 공간을 복사한 구성으로 교체할까요? 랙 규격도 함께 변경됩니다.'))return
  setProject(result.project);tab(true);zoom.reveal(project.active)
- toast('RACK '+(project.active+1)+'에 '+r.units+'U 구성을 붙여넣었습니다.')
+ toast(unitName()+'에 '+unit.units+'U 구성을 붙여넣었습니다.')
 }
-$('rackAdd').onclick=()=>{
- const result=appendRack(project)
+$('deskAdd').onclick=()=>$('deskChooser').showModal()
+$('rackAdd').onclick=()=>addUnit(0)
+function addUnit(bays){
+ const result=appendRack(project,bays)
  if(result.error)return toast(result.error)
  setProject(result.project);tab(false);zoom.reset(false);zoom.reveal(project.active,true)
- toast('RACK '+(project.active+1)+' 추가 · 왼쪽 랙 설정에서 U를 변경하세요.')
+ toast(unitName()+' 추가 · 랙 설정에서 '+(bays?'상부와 하부 ':'')+'U를 변경하세요.')
 }
 $('rackRemove').onclick=()=>{
  if(project.racks.length<=1)return
- if(!confirm('RACK '+(project.active+1)+'을(를) 삭제할까요? 이 랙의 장비와 지정 빈 공간도 삭제됩니다.'))return
+ if(!confirm(unitName()+'을(를) 삭제할까요? 이 랙의 장비와 지정 빈 공간도 삭제됩니다.'))return
  const result=deleteRack(project)
  if(result.error)return toast(result.error)
  setProject(result.project);tab(true);zoom.reveal(project.active)
  toast('선택한 RACK을 삭제했습니다.')
 }
-$('details').onclick=()=>{details($,r,edit,openSpace);txt('layoutTitle','RACK '+(project.active+1)+' · '+r.units+'U 구성')}
+$('details').onclick=()=>{
+ details($,unit,edit,openSpace,key=>chooseRack(project.active,false,key))
+ txt('layoutTitle',unitName()+' · '+unit.units+'U 구성')
+}
+function changeDesk(changes){
+ const result=resizeDesk(unit,changes)
+ if(result.error){toast(result.error);return render()}
+ if(commitUnit(result.next))zoom.reveal(project.active)
+}
+const deskFields=['upper','lower','top','upperDepth','lowerDepth']
+for(const id of deskFields)$(id).onchange=()=>changeDesk({[id]:val(id)})
+widths.forEach((w,i)=>{
+ const n=i+1,b=document.createElement('button'),choice=document.createElement('button')
+ b.textContent=n+'베이';b.onclick=()=>changeDesk({bays:n});$('baySizes').append(b)
+ choice.innerHTML='<span>'+n+'베이 · '+w.toLocaleString('en-US')+' mm<small>상부 '+4*n+'U + 하부 '+10*n+'U</small></span><strong>'+14*n+'U</strong>'
+ choice.onclick=()=>{$('deskChooser').close();addUnit(n)}
+ $('deskChoices').append(choice)
+})
+for(const n of [0,3,4,6,8,9]){
+ const b=document.createElement('button')
+ b.textContent=n+'U';b.value=n;b.onclick=()=>changeDesk({upper:n})
+ $('upperChoices').append(b)
+}
+$('deskJump').onclick=()=>{tab(false);$('rackContext').scrollIntoView({block:'start'})}
+function renderDesk(){
+ const d=unit.desk
+ for(const id of ['deskSpec','zonePanel','deskJump'])$(id).hidden=!d
+ $('rackSpec').hidden=$('innerField').hidden=!!d
+ $('height').readOnly=!!d
+ $('width').max=d?3500:1500;$('width').min=d?510*d.bays+32:483
+ $('depth').min=d?450:120
+ $('height').min=d?600:Math.ceil(r.units*44.45+45)
+ $('specTab').lastChild.textContent=d?'데스크 설정':'랙 설정'
+ $('details').lastChild.textContent=d?'DESK 구성 자세히 보기':'RACK 구성 자세히 보기'
+ $('add').lastChild.textContent=d?r.label+' · 장비 추가':'장비 추가'
+ if(!d)return
+ deskFields.forEach(id=>$(id).value=d[id])
+ $('upperDepth').disabled=!d.upper;$('lowerDepth').disabled=!d.lower
+ ;[...$('baySizes').children].forEach((b,i)=>b.setAttribute('aria-pressed',d.bays===i+1))
+ for(const b of $('upperChoices').children)b.setAttribute('aria-pressed',d.upper===Number(b.value))
+ const totals='상부 '+d.upper*d.bays+'U + 하부 '+d.lower*d.bays+'U'
+ txt('deskSummary',d.bays+'베이 · '+totals+' = '+unit.units+'U\n본체 높이 '+unit.height+' mm · 상부 프레임 포함')
+ txt('deskJump',d.bays+'베이 · '+totals+'  |  데스크 설정 ↓')
+ const grid=$('zoneGrid')
+ grid.replaceChildren();grid.style.gridTemplateColumns='repeat('+d.bays+',minmax(0,1fr))'
+ for(const s of sections(d)){
+  const b=document.createElement('button'),a=stats(rail(unit,s.key))
+  b.innerHTML=s.label+'<span>'+a.used+'/'+s.units+'U</span>'
+  b.setAttribute('aria-pressed',d.active===s.key)
+  b.onclick=()=>commitUnit({...unit,desk:{...d,active:s.key}})
+  grid.append(b)
+ }
+ txt('zoneHint',r.label+' 선택 · 배치 가능 '+stats(r).available+'U · 깊이 '+r.inner+' mm')
+}
 const preset=[12,18,24,32,36,42]
 for(const n of preset){
  const button=document.createElement('button')
@@ -109,22 +172,22 @@ for(const spec of casterPresets){
  const button=document.createElement('button')
  button.textContent=spec.inches+'인치'
  button.title=spec.model+' · +'+spec.lift+' mm'
- button.onclick=()=>commit({...r,caster:wheelSettings(spec.inches)})
+ button.onclick=()=>commitUnit({...unit,caster:wheelSettings(spec.inches)})
  $('wheelSizes').append(button)
 }
-$('noWheels').onclick=()=>{if(r.caster?.enabled)commit({...r,caster:{...r.caster,enabled:false}})}
-$('withWheels').onclick=()=>commit({...r,caster:{...(r.caster||wheelSettings(2)),enabled:true}})
-$('wheelInches').onchange=()=>commit({...r,caster:wheelSettings(val('wheelInches'))})
-$('wheelLift').onchange=()=>commit({...r,caster:{...r.caster,lift:val('wheelLift')}})
+$('noWheels').onclick=()=>{if(unit.caster?.enabled)commitUnit({...unit,caster:{...unit.caster,enabled:false}})}
+$('withWheels').onclick=()=>commitUnit({...unit,caster:{...(unit.caster||wheelSettings(2)),enabled:true}})
+$('wheelInches').onchange=()=>commitUnit({...unit,caster:wheelSettings(val('wheelInches'))})
+$('wheelLift').onchange=()=>commitUnit({...unit,caster:{...unit.caster,lift:val('wheelLift')}})
 function renderWheels(){
- const enabled=!!r.caster?.enabled
+ const enabled=!!unit.caster?.enabled
  for(const [id,on] of [['noWheels',!enabled],['withWheels',enabled]]){
   $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)
  }
  $('wheelOptions').hidden=!enabled
- txt('totalHeight',overallHeight(r).toLocaleString('en-US')+' mm')
+ txt('totalHeight',overallHeight(unit).toLocaleString('en-US')+' mm')
  if(!enabled)return
- const {inches,lift}=r.caster,spec=casterSpec(inches)
+ const {inches,lift}=unit.caster,spec=casterSpec(inches)
  $('wheelInches').value=inches;$('wheelLift').value=lift
  ;[...$('wheelSizes').children].forEach((b,i)=>b.setAttribute('aria-pressed',casterPresets[i].inches===inches))
  const ref=lift===wheelSettings(inches).lift?(spec?spec.model+' 예시':'추정값 · 지름 + 25.4 mm'):'직접 설정'
@@ -143,17 +206,17 @@ function reorder(index,step){
 }
 function render(){
  renderRackStrip()
- renderWheels()
- fields.forEach(id=>$(id).value=r[id])
+ renderWheels();renderDesk()
+ fields.forEach(id=>$(id).value=unit[id]??"")
  $('units').value=r.units+'U';$('person').checked=r.person;$('range').value=r.stature
  $('range').disabled=$('stature').disabled=!r.person
- $('height').min=Math.ceil(r.units*44.45+45);$('inner').max=r.depth
+ $('inner').max=r.depth
  txt('rail',Number((r.units*44.45).toFixed(2)).toLocaleString('en-US')+' mm')
- txt('tag','R'+(project.active+1)+' · '+r.units+'U');txt('count',deviceCount(r))
+ txt('tag',(unit.desk?'D':'R')+(project.active+1)+' · '+unit.units+'U');txt('count',deviceCount(r))
  ;[...$('sizes').children].forEach((b,i)=>b.classList.toggle('on',preset[i]===r.units))
- const {used,max,reserved,available}=stats(r),pct=+(100*used/r.units).toFixed(1)
+ const {used,max,reserved,available}=stats(unit),pct=+(100*used/unit.units).toFixed(1)
  txt('percent',pct+'%');$('fill').style.width=pct+'%'
- txt('ratio',used+'U / '+r.units+'U');txt('used','사용 '+used+'U');txt('free','여유 '+(r.units-used)+'U');txt('gap','최대 연속 배치 가능 '+max+'U');$('reserved').hidden=!reserved;txt('reserved','지정 빈 공간 '+reserved+'U · 배치 가능 '+available+'U')
+ txt('ratio',used+'U / '+unit.units+'U');txt('used','사용 '+used+'U');txt('free','여유 '+(unit.units-used)+'U');txt('gap','최대 연속 배치 가능 '+max+'U');$('reserved').hidden=!reserved;txt('reserved','지정 빈 공간 '+reserved+'U · 배치 가능 '+available+'U')
  $('rows').replaceChildren()
  segments(r).forEach(({e,i,low,high},pos,order)=>{
   const row=document.createElement('div'),button=document.createElement('button')
@@ -205,20 +268,20 @@ $('units').onchange=()=>changeUnits(Number($('units').value.trim().replace(/\s*u
 document.querySelector('aside').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()}
 fields.forEach(id=>$(id).onchange=()=>{
  const n=id==='finish'?$(id).value:val(id)
- const next={...r,[id]:n}
- if(id==='depth')next.inner=Math.max(1,n-(r.depth-r.inner))
- commit(next)
+ const next={...unit,[id]:n}
+ if(id==='depth'&&!unit.desk)next.inner=Math.max(1,n-(r.depth-r.inner))
+ commitUnit(next)
 })
-$('person').onchange=e=>commit({...r,person:e.target.checked})
-$('range').oninput=()=>{$('stature').value=val('range');redraw({...r,stature:val('range')})}
-$('range').onchange=()=>commit({...r,stature:val('range')})
+$('person').onchange=e=>commitUnit({...unit,person:e.target.checked})
+$('range').oninput=()=>{$('stature').value=val('range');redraw({...unit,stature:val('range')})}
+$('range').onchange=()=>commitUnit({...unit,stature:val('range')})
 function tab(list){
  $('spec').hidden=list;$('inventory').hidden=!list
  $('specTab').classList.toggle('on',!list);$('listTab').classList.toggle('on',list)
 }
 $('listTab').onclick=()=>tab(true);$('specTab').onclick=()=>tab(false)
-$('clear').onclick=()=>{if(confirm('선택한 RACK의 장비와 지정 빈 공간을 모두 비울까요?'))commit({...r,items:[]})}
-$('reset').onclick=()=>{if(confirm('선택한 RACK을 24U 예제로 바꿀까요?')){commit(example());tab(false);mode(false)}}
+$('clear').onclick=()=>{if(confirm((unit.desk?r.label:'선택한 RACK')+'의 장비와 지정 빈 공간을 모두 비울까요?'))commit({...r,items:[]})}
+$('reset').onclick=()=>{if(confirm(unitName()+'을 24U 랙 예제로 바꿀까요?')){commitUnit(example());tab(false);mode(false)}}
 function download(blob,filename){
  const link=document.createElement('a')
  link.href=URL.createObjectURL(blob);link.download=filename
@@ -226,7 +289,7 @@ function download(blob,filename){
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 $('save').onclick=()=>{
- download(new Blob([JSON.stringify(project)],{type:'application/json'}),'AV-Rack-'+(project.racks.length===1?r.units+'U':project.racks.length+'-RACKs')+'.json')
+ download(new Blob([JSON.stringify(project)],{type:'application/json'}),'AV-Rack-'+(project.racks.length===1?(unit.desk?'Desk-':'')+unit.units+'U':project.racks.length+'-RACKs')+'.json')
  toast('편집용 JSON 파일은 폴더 버튼으로 다시 열 수 있습니다.')
 }
 // Freeze the live SVG including its viewBox before starting the asynchronous image decode.
@@ -256,7 +319,7 @@ async function previewPng(view){
 }
 $('png').onclick=async()=>{
  const button=$('png')
- const filename='AV-Rack-'+(project.racks.length===1?r.units+'U':project.racks.length+'-RACKs')+'-'+(iso?'3D':'front')+'-'+$('zoomLevel').textContent.replace('%','pct')+'.png'
+ const filename='AV-Rack-'+(project.racks.length===1?(unit.desk?'Desk-':'')+unit.units+'U':project.racks.length+'-RACKs')+'-'+(iso?'3D':'front')+'-'+$('zoomLevel').textContent.replace('%','pct')+'.png'
  button.disabled=true
  try{
   download(await previewPng($('view')),filename)
@@ -321,7 +384,7 @@ function syncSpaceControls(){
  $('cad').disabled=spaceMode;$('libraryTab').disabled=spaceMode
  $('saveLibrary').disabled=spaceMode
  const e=r.items[editing]
- txt('title','RACK '+(project.active+1)+' · '+(e?(spaceMode?'지정 빈 공간 수정':'장비 수정'):'장비 추가'))
+ txt('title',(unit.desk?r.label:unitName())+' · '+(e?(spaceMode?'지정 빈 공간 수정':'장비 수정'):'장비 추가'))
  txt('commit',e?'변경 적용':spaceMode?'빈 공간 추가':'랙에 배치')
  $('del').hidden=!e
  txt('del',isSpace(e)?'지정 해제':'삭제')

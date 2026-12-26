@@ -76,7 +76,7 @@ export function mountZoom($,actions){
   const p=pos(e),rack=e.target.closest('[data-rack]')?.dataset.rack
   points.set(e.pointerId,p);svg.setPointerCapture(e.pointerId)
   if(points.size===2){multi=true;tap=null}
-  else{multi=false;tap={...p,rack}}
+  else{multi=false;tap={...p,rack,zone:e.target.closest('[data-zone]')?.dataset.zone}}
  })
  svg.addEventListener('pointermove',e=>{
   const before=points.get(e.pointerId);if(!before)return
@@ -97,9 +97,9 @@ export function mountZoom($,actions){
  })
  function end(e){
   if(!points.delete(e.pointerId))return
-  const click=e.type==='pointerup'&&tap&&dist(tap,pos(e))<6&&!multi,rack=tap?.rack
+  const click=e.type==='pointerup'&&tap&&dist(tap,pos(e))<6&&!multi,rack=tap?.rack,zone=tap?.zone
   tap=null;if(!points.size)multi=false
-  if(click&&rack!=null)actions.pick(Number(rack))
+  if(click&&rack!=null)actions.pick(Number(rack),zone)
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,end)
  return {reset,resize,update,reveal}

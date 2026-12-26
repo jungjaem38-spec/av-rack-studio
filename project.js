@@ -1,4 +1,5 @@
 import {example,check} from './model.js'
+import {newDesk} from './desk.js'
 export const MAX_RACKS=12
 export const newProject=()=>({version:2,racks:[example()],active:0})
 export function parseProject(input){
@@ -15,9 +16,11 @@ export function replaceRack(p,r){
  const racks=p.racks.slice();racks[p.active]=r
  return {project:{...p,racks},error:''}
 }
-export function appendRack(p){
+export function appendRack(p,bays=0){
  if(p.racks.length>=MAX_RACKS)return {error:'랙은 최대 '+MAX_RACKS+'개까지 구성할 수 있습니다.'}
- const r={...selected(p),items:[]}
+ const source=selected(p)
+ const r=bays?newDesk(source,bays):{...(source.desk?example():source),person:source.person,stature:source.stature,items:[]}
+ if(!r)return {error:'1~4베이를 선택하세요.'}
  return {project:{...p,racks:[...p.racks,r],active:p.racks.length},error:''}
 }
 export function deleteRack(p){

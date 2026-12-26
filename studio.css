@@ -317,3 +317,23 @@ button{touch-action:manipulation}
 .rackCopyButtons button{height:32px;padding:0 10px;font-size:12px;border-radius:8px}
 #rackPaste:not(:disabled){background:#edf3ff;color:#285ac1;border-color:#c7d8fa}
 @media(max-width:480px){.rackCopyBar{gap:5px}.rackCopyButtons{margin-left:0}.rackCopyButtons button{height:35px}}
+.rackManageHead #deskAdd,.rackManageHead #rackAdd{width:auto;font-size:13px;padding:0 10px;background:#edf3ff;color:#2457c3;border-color:#c7d8fa}
+#deskChooser{width:min(410px,94vw)}
+#deskChooser p,#deskSpec p,#zoneHint{line-height:1.55;color:var(--muted);word-break:keep-all;font-size:13px;margin-top:9px}
+#deskChoices{display:grid;gap:9px;margin:17px 0}
+#deskChoices button{height:62px;justify-content:space-between;padding:0 12px;text-align:left;font-size:15px}
+#deskChoices small{font:500 12px/1.6 system-ui;letter-spacing:0}
+#deskChoices strong{color:#2457c3;font-size:17px}
+#baySizes,#upperChoices,#zoneGrid{display:grid;gap:5px;margin:10px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+#upperChoices{grid-template-columns:repeat(6,minmax(0,1fr))}
+#deskSpec button,#zoneGrid button{padding:0 1px;font-size:13px}
+#deskSpec button[aria-pressed=true],#zoneGrid button[aria-pressed=true]{background:#edf3ff;border-color:#7996ff;color:#2457c3}
+#deskSpec .topField{margin-top:12px}
+#deskSummary,#deskJump{font-size:13px;color:#2457c3;background:#edf3ff;border-radius:10px;font-weight:650;margin-top:10px;padding:10px;line-height:1.6;white-space:pre-line}
+#deskJump{height:auto;order:0;flex:none;padding:8px 4px;border-color:#dbe7fd}
+#zoneGrid button{display:block;line-height:1.4;height:51px}
+#zoneGrid span{display:block;font-size:12px;letter-spacing:0;font-variant-numeric:tabular-nums}
+#zonePanel{margin-bottom:14px}
+#rackPlan h3{margin:5px 0 0;background:#edf3ff;color:#2457c3;font-size:14px;border-radius:8px}
+#view [data-zone]{cursor:pointer}
+@media(max-width:600px){.rackManage{flex-wrap:wrap}#rackStrip{flex:1 1 100%}}

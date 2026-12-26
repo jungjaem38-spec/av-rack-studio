@@ -1,3 +1,4 @@
+import {sections,rail} from './desk.js'
 import {casterLift,wheelDiameter,overallHeight} from './model.js'
 import {frontPresets,catalogArt} from './catalog.js'
 export {frontPresets} from './catalog.js'
@@ -148,7 +149,7 @@ function panel(e,i){
 }
 function facade(r,scale){
  const w=r.width,h=r.height,rail=r.units*44.45,t=(h-rail)*.41,b=h-t-rail,edge=(w-482.6)/2,mat=r.finish==='silver'?'url(#silver)':'url(#metal)'
- const feet=!casterLift(r)
+ const feet=!r.tier&&!casterLift(r)
  return box(-w/2,-h,w,h-(feet?15:0),'#111c2b',6)+box(-w/2,-h,w,t,'url(#rim)',4)+box(-w/2,-b,w,b-(feet?15:0),'url(#rim)',3)
  +repeat(2,j=>box(j?w/2-edge:-w/2,-h+t,edge,rail,mat)+box(j?241:-251,-h+t,10,rail,'#657484')+(feet?box((j?1:-1)*(w/2-45)-26,-21,52,21,'#151e2b',6):''))
  +box(-w/2+12,-h+4,w-24,3,'#909fb0')+box(-32,-h+t*.45,64,6,'#97b0ce',3)
@@ -188,9 +189,13 @@ function casterArt(r,scene,plane,project){
  if(!lift)return ''
  const {s,c,tilt,v}=scene
  const radius=wheelDiameter(r.caster.inches)/2,half=radius*.36
- const dx=r.width/2-Math.max(45,radius+8),dz=r.depth/2-Math.min(r.depth*.28,Math.max(34,half+10))
+ const bottomDepth=r.desk?(r.desk.lower?r.desk.lowerDepth+80:Math.min(400,r.depth)):r.depth
+ const dx=r.width/2-Math.max(45,radius+8),dz=bottomDepth/2-Math.min(bottomDepth*.28,Math.max(34,half+10))
  const plate=Math.min(radius*.8,r.depth*.22),axisY=lift-radius
- const centers=[-dx,dx].flatMap(x=>[-dz,dz].map(z=>({x,z,depth:x*s-z*c}))).sort((a,b)=>a.depth-b.depth)
+ const centers=[-dx,dx].flatMap(x=>[-dz,dz].map(offset=>{
+  const z=offset+(r.depth-bottomDepth)/2
+  return {x,z,depth:x*s-z*c}
+ })).sort((a,b)=>a.depth-b.depth)
  const polygon=(points,fill)=>`<polygon points="${points.map(p=>p.join(',')).join(' ')}" fill="${fill}"/>`
  const face=dot(0,0,radius,'#141d2b')+dot(0,0,radius*.87,'#384556')+dot(0,0,radius*.69,'#192332')+dot(0,0,radius*.48,'url(#silver)')+dot(0,0,radius*.34,'#354456')
  return centers.map(({x,z})=>{
@@ -218,6 +223,52 @@ function casterArt(r,scene,plane,project){
   return '<g class="caster">'+(tilt<-.55?bracket()+tire():tire()+bracket())+'</g>'
  }).join('')
 }
+// Three stacked solids share the same projection and floor as standalone racks.
+// Draw each tier as a single housing so internal bay walls never hide a face.
+function deskArt(scene,b,plane){
+ const {r,i}=b,{k,s,c,sn,v,tilt}=scene,d=r.desk,w=r.width,depth=r.depth
+ const silver=r.finish==='silver'
+ const side=silver?'#92a3b5':'#334156',top=silver?'#d1dce5':'#52647b'
+ const trim=silver?'#ad805d':'#9a6846',wood=silver?'#e5bd92':'#ce9a69'
+ const block=(bottom,h,z,len,face,slab=false)=>{
+  const y=bottom-h
+  let out=''
+  if(sn>.001&&v>.001){
+   const skin=box(0,0,len,h,slab?trim:side)
+   const trimSide=slab?box(0,0,len,4,wood):box(0,0,14,h,trim)+box(18,10,len-36,h-20,'url(#shell)',5)
+    +repeat(5,j=>box(len*.58,28+j*10,len*.28,4,'#142032',2))
+   out+=plane(Math.sign(s)*w/2,y,z,0,1,0,1,0,skin+trimSide)
+  }
+  if(c>.001&&v>.001)out+=plane(0,bottom,z,1,0,0,1,0,face)
+  if(c<-.001&&v>.001)out+=plane(-w/2,y,z+len,1,0,0,1,0,
+   box(0,0,w,h,slab?trim:side)+(slab?'':repeat(d.bays,j=>box(24+j*(w-48)/d.bays,20,(w-48)/d.bays-6,h-40,'url(#mesh)'))))
+  if(tilt>.001)out+=plane(-w/2,y,z,1,0,0,0,1,box(0,0,w,len,slab?wood:top)
+   +(slab?box(0,0,w,10,'#e6b687')+repeat(d.bays,j=>box((j+.5)*w/d.bays-44,85,88,24,'#73513f',12))
+   :box(18,12,w-36,len-26,side,4)))
+  if(tilt<-.001)out+=plane(-w/2,bottom,z,1,0,0,0,1,box(0,0,w,len,slab?trim:side))
+  return out
+ }
+ const tier=(name,bottom,h,len)=>{
+  const list=sections(d).filter(a=>a.tier===name)
+  const pad=(w-510*d.bays)/2
+  let face=box(-w/2,-h,w,h,silver?'#c7d2df':'url(#metal)')
+   +repeat(2,j=>box(j?w/2-13:-w/2,-h,13,h,trim))
+  for(const a of list){
+   const rack=rail(r,a.key),x=(a.index+.5-d.bays/2)*510
+   const offset=name==='upper'?0:(h-rack.height)/2
+   const outline=i===scene.active&&d.active===a.key?
+    '<rect data-selection="true" x="-251" y="'+(-rack.height+4)+'" width="502" height="'+(rack.height-8)+'" fill="none" rx="5" stroke="#69baff" stroke-width="8" pointer-events="none"/>':''
+   face+='<g data-zone="'+a.key+'" transform="translate('+x+' '+(-offset)+')">'+facade(rack,k)+outline+'</g>'
+   if(offset>40)face+=repeat(3,j=>box(x-150,-offset*.5-12+10*j,300,4,'#101d2d',2))
+  }
+  if(!list.length)face+=box(-w/2+pad,-h+18,w-2*pad,h-36,'url(#shell)')
+  return block(bottom,h,depth/2-len,len,face)
+ }
+ const lower=tier('lower',0,d.top-38,d.lower?d.lowerDepth+80:Math.min(400,depth))
+ const worktop=block(-d.top+38,38,-depth/2,depth,box(-w/2,-38,w,38,trim,3)+box(-w/2,-38,w,9,wood)+box(-w/2,-6,w,6,'#61432e'),true)
+ const upper=d.upper?tier('upper',-d.top,r.height-d.top,d.upperDepth+50):''
+ return tilt>=0?lower+worktop+upper:upper+worktop+lower
+}
 function rackArt(scene,b){
  const {k,base,c,s,sn,tilt,v,absTilt,dims,active}=scene, {r,rw,rd,rh,cx,left:L,right:R,top:T,i}=b
  const w=r.width,d=r.depth,h=r.height,lift=casterLift(r),total=overallHeight(r)
@@ -227,15 +278,18 @@ function rackArt(scene,b){
   return `<g transform="matrix(${k*(ux*c+uz*s)},${k*tilt*(ux*s-uz*c)},${k*(vx*c+vz*s)},${k*(vy*v+tilt*(vx*s-vz*c))},${px},${py})">${html}</g>`
  }
  // The full projected cabinet and label are clickable, including empty slots.
- let out=`<g data-rack="${i}" aria-label="RACK ${i+1}, ${r.units}U">`
+ let out=`<g data-rack="${i}" aria-label="${r.desk?'DESK':'RACK'} ${i+1}, ${r.units}U">`
  out+=`<rect x="${L-8}" y="${T-8}" width="${R-L+16}" height="${base-T+16}" rx="6" fill="transparent" pointer-events="all"/>`
  if(i===active)out+=`<rect data-selection="true" x="${L-7}" y="${T-7}" width="${R-L+14}" height="${base-T+14}" rx="6" fill="#3a74e6" fill-opacity=".06" stroke="#2b65db" stroke-width="1.8" stroke-dasharray="5 3" pointer-events="none"/>`
  if(tilt>=0)out+=casterArt(r,scene,plane,project)
- if(sn>.001&&v>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-(lift?0:13),r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,j=>box(55,60+j*12,Math.max(d-110,15),5,'#16212e')))
- if(c>.001&&v>.001)out+=plane(0,0,-d/2,1,0,0,1,0,facade(r,k))
- else if(c<-.001&&v>.001)out+=plane(-w/2,-h,d/2,1,0,0,1,0,box(0,0,w,h-(lift?0:12),'url(#shell)')+box(30,40,w-60,h-100,'url(#mesh)'))
- if(tilt>.001)out+=plane(-w/2,-h,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#d6dee8':'#56667b')+box(40,32,w-80,d-64,'url(#mesh)'))
- if(tilt<-.001)out+=plane(-w/2,0,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#abb8c7':'#273240')+box(20,20,w-40,d-40,'#384656')+(lift?'':repeat(2,j=>repeat(2,l=>box(j?w-62:18,l?d-62:18,44,44,'#151e2b',7)))))
+ if(r.desk)out+=deskArt(scene,b,plane)
+ else{
+  if(sn>.001&&v>.001)out+=plane(Math.sign(s)*w/2,-h,-d/2,0,1,0,1,0,box(0,0,d,h-(lift?0:13),r.finish==='silver'?'#8597a8':'url(#shell)')+box(18,22,d-36,h-59,r.finish==='silver'?'#aebbc8':'#354458')+repeat(6,j=>box(55,60+j*12,Math.max(d-110,15),5,'#16212e')))
+  if(c>.001&&v>.001)out+=plane(0,0,-d/2,1,0,0,1,0,facade(r,k))
+  else if(c<-.001&&v>.001)out+=plane(-w/2,-h,d/2,1,0,0,1,0,box(0,0,w,h-(lift?0:12),'url(#shell)')+box(30,40,w-60,h-100,'url(#mesh)'))
+  if(tilt>.001)out+=plane(-w/2,-h,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#d6dee8':'#56667b')+box(40,32,w-80,d-64,'url(#mesh)'))
+  if(tilt<-.001)out+=plane(-w/2,0,-d/2,1,0,0,0,1,box(0,0,w,d,r.finish==='silver'?'#abb8c7':'#273240')+box(20,20,w-40,d-40,'#384656')+(lift?'':repeat(2,j=>repeat(2,l=>box(j?w-62:18,l?d-62:18,44,44,'#151e2b',7)))))
+ }
  if(tilt<0)out+=casterArt(r,scene,plane,project)
  const fmt=n=>n.toLocaleString('en-US')+' mm'
  if(dims){
@@ -243,7 +297,7 @@ function rackArt(scene,b){
   if(absTilt<.001&&sn<.001){out+=dim(L,T-18,(R-L),fmt(w));out+=dim(R+19,base,total*k,fmt(total),-90)}
   else {out+=pill(cx,T-18,'W '+w+' × D '+d+' mm',true);out+=pill(cx,base+18,'H '+total+' mm',true)}
  }
- const caption='RACK '+(i+1)+' · '+r.units+'U'+(lift?' · '+r.caster.inches+'″':'')
+ const caption=(r.desk?'DESK ':'RACK ')+(i+1)+' · '+r.units+'U'+(lift?' · '+r.caster.inches+'″':'')
  // Keep a minimum spacing between labels even when the cabinet itself is narrow.
  const labelW=Math.max(74,caption.length*7.1+16)
  out+=`<g data-rack-label="${i}" transform="translate(${cx} ${base+42})">`+box(-labelW/2,-11,labelW,22,i===active?'#2b65db':'#ffffff',6)+label(0,0,caption,12,i===active?'white':'#435064')+'</g>'

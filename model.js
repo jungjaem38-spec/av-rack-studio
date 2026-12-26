@@ -1,7 +1,8 @@
+import {sections,rail,checkDesk} from './desk.js'
 export const example=()=>({units:24,width:600,height:1200,depth:800,inner:700,finish:'black',person:true,stature:175,
  items:[['무선 수신기',23,1,'rx',280],['오디오 DSP',22,1,'',320],['네트워크 스위치',20,1,'switch',240],['HDMI MATRIX',16,2,'',350],['파워 앰프 A',5,2,'amp',450],['파워 앰프 B',2,2,'amp',450]].map(([name,start,u,type,d])=>({name,start,u,type,d,w:482.6,h:u*44.45-1,maker:'',model:''}))})
 export const isSpace=e=>e?.kind==='space'
-export const deviceCount=r=>r.items.filter(e=>!isSpace(e)).length
+export const deviceCount=r=>r.desk?sections(r.desk).reduce((n,s)=>n+deviceCount(rail(r,s.key)),0):r.items.filter(e=>!isSpace(e)).length
 const between=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max
 const integer=(v,min,max)=>Number.isInteger(v)&&between(v,min,max)
 // Nominal wheel sizes and example mounting heights, in mm. See about.html.
@@ -15,14 +16,15 @@ export const wheelDiameter=inches=>casterSpec(inches)?.diameter??+(inches*25.4).
 export const casterLift=r=>r.caster?.enabled?r.caster.lift:0
 export const overallHeight=r=>+(r.height+casterLift(r)).toFixed(3)
 export function check(r){
- if(!integer(r.units,1,60))return '랙 용량은 1~60U로 입력하세요.'
- if(!between(r.width,483,1500)||!between(r.depth,120,2000)||!between(r.inner,1,r.depth))return '랙 폭은 483~1,500mm, 깊이는 120~2,000mm이며 실장 깊이는 외형 깊이 이하여야 합니다.'
- if(!between(r.height,Math.ceil(44.45*r.units+45),3500))return '프레임 공간을 포함해 높이를 '+Math.ceil(44.45*r.units+45)+'~3,500mm로 입력하세요.'
  if(r.caster!==undefined){
   const a=r.caster
   if(!a||typeof a.enabled!=='boolean'||!between(a.inches,1,8))return '바퀴 지름은 1~8인치로 입력하세요.'
   if(!between(a.lift,1,400))return '바퀴로 늘어나는 높이를 1~400 mm로 입력하세요.'
  }
+ if(r.desk!==undefined)return checkDesk(r,check)
+ if(!integer(r.units,1,60))return '랙 용량은 1~60U로 입력하세요.'
+ if(!between(r.width,483,1500)||!between(r.depth,120,2000)||!between(r.inner,1,r.depth))return '랙 폭은 483~1,500mm, 깊이는 120~2,000mm이며 실장 깊이는 외형 깊이 이하여야 합니다.'
+ if(!between(r.height,Math.ceil(44.45*r.units+45),3500))return '프레임 공간을 포함해 높이를 '+Math.ceil(44.45*r.units+45)+'~3,500mm로 입력하세요.'
  if(!integer(r.stature,130,210)||typeof r.person!=='boolean'||!['black','silver'].includes(r.finish)||!Array.isArray(r.items)||r.items.length>60)return '설정값을 확인하세요.'
  const taken=new Set()
  for(const e of r.items){
@@ -43,6 +45,15 @@ export function check(r){
  return ''
 }
 export function stats(r,skip=-1,min=1){
+ if(r.desk){
+  const total={used:0,reserved:0,occupied:0,available:0,max:0}
+  for(const s of sections(r.desk)){
+   const a=stats(rail(r,s.key))
+   for(const k of ['used','reserved','occupied','available'])total[k]+=a[k]
+   total.max=Math.max(total.max,a.max)
+  }
+  return total
+ }
  const slots=new Array(r.units).fill(0)
  r.items.forEach((e,i)=>{if(i!==skip)slots.fill(isSpace(e)?2:1,e.start-1,e.start-1+e.u)})
  let run=0,max=0,first=0,used=0,reserved=0
