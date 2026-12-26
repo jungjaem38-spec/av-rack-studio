@@ -89,7 +89,7 @@ export function equipment($,verify,toast,onPreset=()=>{}){
     meta.textContent=preset.u+'U · '+(preset.ears?'랙 날개':'19인치')
     button.append(meta)
    }else{
-    const meta=document.createElement('small');meta.textContent=preset.u+'U';button.append(meta)
+    const meta=document.createElement('small');meta.textContent=preset.u+'U'+(preset.maker?' · 모델 규격':'');button.append(meta)
    }
    button.onclick=()=>{
     end();deviceType=preset.type;photo=null;excluded=true;$('customImageInput').value=''
@@ -124,7 +124,7 @@ export function equipment($,verify,toast,onPreset=()=>{}){
   $('customPreset').setAttribute('aria-pressed',customMode)
   $('customImagePanel').hidden=!customMode
   const selected=frontPresets.find(p=>p.type===deviceType)
-  $('basicImageHint').textContent=customMode?'직접 입력 · 사용 U를 자유롭게 설정하세요.':'선택: '+(selected?.name||deviceType)+' · 사용 U 고정'
+  $('basicImageHint').textContent=customMode?'직접 입력 · 사용 U를 자유롭게 설정하세요.':'선택: '+(selected?.name||deviceType)+' · 사용 U 고정'+(selected?.maker?(selected.d==null?' · 실제 깊이 입력 필요':' · 깊이 '+selected.d+' mm 자동 입력'):'')
   $('legacyPhoto').hidden=!customMode||!photo
   if(photo)$('legacyFront').src=photo
   else $('legacyFront').removeAttribute('src')

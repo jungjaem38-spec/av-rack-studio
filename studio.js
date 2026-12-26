@@ -361,13 +361,18 @@ function syncPresetLock(){
  if(u!==null)field.value=u
 }
 function applyPreset(preset){
- const ids=['ew','eh','ed','eu','start']
+ const ids=['ew','eh','ed','eu','start','maker','model']
  if(preset.type){
   if(!presetDraft)presetDraft={before:Object.fromEntries(ids.map(id=>[id,$(id).value])),auto:{}}
   const previous=presetDraft.auto
   $('ew').value=preset.w??482.6;$('eh').value=preset.h??(preset.u*44.45-2).toFixed(2)
-  if(preset.blank||preset.category==='optical')$('ed').value=preset.d??2
+  if(preset.d!=null)$('ed').value=preset.d
+  else if(preset.blank||preset.category==='optical')$('ed').value=2
   else if(previous.ed!==undefined&&$('ed').value===previous.ed)$('ed').value=presetDraft.before.ed
+  for(const id of ['maker','model']){
+   if(preset[id])$(id).value=preset[id]
+   else if(previous[id]!==undefined&&$(id).value===previous[id])$(id).value=presetDraft.before[id]
+  }
   presetLock=preset.u;$('eu').value=preset.u;position()
   presetDraft.auto=Object.fromEntries(ids.map(id=>[id,$(id).value]))
   $('name').value=preset.name
