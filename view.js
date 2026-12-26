@@ -82,6 +82,31 @@ function presetArt(type){
   s+=repeat(3,i=>{const y=32+i*30;return label(438.5,y-4,['LINK','EXP','CTRL'][i],5.5,'#c5cdd8')+box(427,y,23,22,'#8793a1',2)+box(429,y+2,19,18,'#101720',2)+box(433,y+5,11,9,'#343f4e',1)+repeat(4,j=>box(434+j*2.5,y+6,1,4,'#bdad73'))+led(447,y+3,i===0?'#81e1a6':'#647984')})
   s+=label(438.5,122,'PWR',5,'#aab7c5')+led(451,122,'#75df9e')
  }
+ else if(/^audio-io-(1|2|4|8)u$/.test(type)){
+  // Distinct native-height illustrative stageboxes; eight mic inputs and four line outputs per row.
+  const rows=presetMap.get(type).u,compact=rows===1,rad=compact?10.5:12
+  const xlr=(x,y,input)=>'<g class="io-xlr" data-direction="'+(input?'in':'out')+'">'+dot(x,y,rad+1,'#0c1118')+dot(x,y,rad,'#687783')+dot(x,y,rad-1.7,'#171e27')+
+   repeat(3,i=>{const a=(i*120-90)*Math.PI/180;return dot(x+rad*.37*Math.cos(a),y+rad*.37*Math.sin(a),input?1.8:1.55,input?'#05080d':'#a0aab5')})+
+   (input?box(x-3,y-rad,6,2.5,'#87919d',1):dot(x,y+rad*.61,1.1,'#697682'))+'</g>'
+  const top=compact?5:22,bottom=h-5,step=(bottom-top)/rows
+  const bank=(x,y,w,hh)=>box(x,y,w,hh,'#778594',2)+box(x+1,y+1,w-2,hh-2,'#252f3a',1)
+  s=box(20,3,442,h-6,'#171e27',3)+line(24,4,458,4,'#465566',1)
+  s+=bank(26,top,255,bottom-top)+bank(285,top,132,bottom-top)+bank(421,top,35,bottom-top)
+  if(!compact)s+=label(69,12,'AUDIO I/O',9,'#d0dae5')+label(205,12,'MIC / LINE IN',8,'#aebbc8')+label(351,12,'LINE OUT',8,'#aebbc8')+label(438,12,'LINK',7,'#aebbc8')
+  s+=repeat(rows,j=>{
+   const y=top+step*(j+.5)+(compact?2:3)
+   let out=''
+   if(j>0&&rows===8&&j===4)out+=line(28,top+step*j,415,top+step*j,'#8593a3',1.5)
+   out+=repeat(8,i=>{const x=42+i*32;return xlr(x,y,true)+label(x,y-rad-3,j*8+i+1,compact?5.5:6,'#c9d5de')})
+   out+=repeat(4,i=>{const x=302+i*32;return xlr(x,y,false)+label(x,y-rad-3,j*4+i+1,compact?5.5:6,'#c9d5de')})
+   return out
+  })
+  const link=(x,y,t)=>label(x+11,y-4,t,5.5,'#bfccd7')+box(x,y,22,19,'#8c99a5',2)+box(x+2,y+2,18,15,'#101820',1)+box(x+5,y+5,12,9,'#364656')+repeat(4,j=>box(x+6+j*2.5,y+5,1,4,'#bdad73'))+led(x+17,y+3)
+  s+=link(427,compact?12:34,'NET')
+  if(!compact)s+=link(427,64,'EXP')
+  if(rows>=4)s+=link(427,96,'CTRL')+label(438,h-19,'PWR',6,'#aab7c5')+led(438,h-10)
+  if(rows===8)s+=link(427,200,'NET B')+link(427,230,'EXP B')+box(426,266,25,29,'#111c29',2)+repeat(4,i=>led(438,271+i*7,i===3?'#f3be67':'#73d8a5'))
+ }
  else if(type==='sequencer') s=box(22,9,438,h-18,'#63717c',3)+repeat(2,j=>button(36+j*26,mid-8,17,20,'#283541')+led(44+j*26,mid+2,'#e98b77'))+screen(92,mid-19,81,38)+label(132,mid-7,'221 V',14,'#f27766')+label(132,mid+10,'2.4 A',10,'#f27766')+repeat(8,j=>{const x=183+j*26;return box(x,20,22,h-40,'#76838c',2)+label(x+11,32,j+1,8,'#dfe7eb')+button(x+5,mid+2,12,16,'#283541')+led(x+11,mid+7,'#e48072')})+button(401,mid+7,14,14,'#31587d')+knob(441,mid,10)
  else if(type==='distributor') s=box(20,10,442,h-20,'#18222f',4)+led(40,mid-6,'#8ed9ff')+label(40,mid+10,'PWR',7,'#aeb7c4')+repeat(7,j=>{const x=80+j*53;return knob(x,mid+4,12)+label(x,mid-16,j+1,8,'#aeb7c4')})
  else if(type==='matrix') s=box(20,8,442,h-16,'#1a2532',4)+screen(168,13,146,h-26)+box(175,19,132,7,'#296a86')+repeat(5,j=>box(175,30+j*7,34,4,'#285266'))+repeat(5,j=>repeat(11,i=>box(216+i*8,31+j*7,5,4,(i+j)%3?'#244452':'#46c3aa')))+label(241,h-7,'MATRIX',8,'#a8b7c6')+repeat(3,j=>led(425+j*10,mid,'#7ddbaf'))

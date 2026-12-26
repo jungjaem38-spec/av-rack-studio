@@ -356,10 +356,15 @@ let presetDraft=null
 const extras=equipment($,verify,toast,applyPreset)
 function applyPreset(preset){
  const ids=['ew','eh','ed','eu','start']
- if(preset.blank||preset.category==='optical'){
+ const audioIO=/^audio-io(?:-(?:1|2|4|8)u)?$/.test(preset.type)
+ if(preset.blank||preset.category==='optical'||audioIO){
   if(!presetDraft)presetDraft={before:Object.fromEntries(ids.map(id=>[id,$(id).value])),auto:{}}
   $('ew').value=preset.w??482.6;$('eh').value=preset.h??(preset.u*44.45-2).toFixed(2)
-  $('ed').value=preset.d??2;$('eu').value=preset.u
+  if(audioIO){
+   // No manufacturer depth is assumed for a generic stagebox.
+   if(presetDraft.auto.ed!==undefined&&$('ed').value===presetDraft.auto.ed)$('ed').value=presetDraft.before.ed
+  }else $('ed').value=preset.d??2
+  $('eu').value=preset.u
   position()
   presetDraft.auto=Object.fromEntries(ids.map(id=>[id,$(id).value]))
  }else if(presetDraft){
