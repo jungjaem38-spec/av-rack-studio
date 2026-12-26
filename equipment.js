@@ -1,8 +1,8 @@
 import {sections,rail} from './desk.js'
 import {stats,segments,isSpace,deviceCount,overallHeight} from './model.js'
 export {segments} from './model.js'
-import {frontPreview} from './view.js'
-import {categories,frontPresets,searchPresets} from './catalog.js'
+import {frontPreview} from './view.js?v=29'
+import {categories,frontPresets,searchPresets} from './catalog.js?v=29'
 import {opticalFor} from './optical.js'
 
 const shades=[['기본','#354355'],['파랑','#2865cf'],['청록','#008477'],['초록','#3f883f'],['주황','#df7827'],['빨강','#ca4053'],['보라','#8654cd']]

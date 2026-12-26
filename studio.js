@@ -1,8 +1,8 @@
 import {sections,rail,resizeDesk,widths,withItems} from './desk.js'
-import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement, copyDeviceSelection, validateDeviceClipboard, planDeviceClipboard} from './library.js?v=28'
+import {templates, templateKey, compareTemplates, validateTemplate, planTemplatePlacement, copyDeviceSelection, validateDeviceClipboard, planDeviceClipboard} from './library.js?v=29'
 import {mountZoom} from './zoom.js'
-import {equipment,details,mark} from './equipment.js'
-import {drawRacks,frontPreview,frontPresets} from './view.js'
+import {equipment,details,mark} from './equipment.js?v=29'
+import {drawRacks,frontPreview,frontPresets} from './view.js?v=29'
 import {MAX_RACKS,newProject,parseProject,selected,selectRack,replaceRack,appendRack,deleteRack,copyRack,pasteRack} from './project.js'
 import {example,check,stats,segments,isSpace,deviceCount,moveDevice,planSpace,casterPresets,casterSpec,wheelDiameter,overallHeight} from './model.js'
 const $=id=>document.getElementById(id),val=id=>Number($(id).value),txt=(id,s)=>$(id).textContent=s

@@ -1,4 +1,4 @@
-import {brandPresets} from './brands.js'
+import {brandPresets} from './brands.js?v=29'
 import {opticalPresets} from './optical.js'
 // Unbranded illustrative panels. Optical preset dimensions are documented in the help page.
 export const categories=[{id:'all',name:'전체'},{id:'audio',name:'Audio',keywords:'오디오 음향 audio sound'},{id:'video',name:'Video',keywords:'비디오 영상 video'},{id:'network',name:'Network',keywords:'네트워크 통신 network LAN'},{id:'power',name:'Power',keywords:'전원 전력 power'},{id:'pa',name:'PA',keywords:'방송 구내방송 공공방송 digital PA public address 인터엠 Inter-M'},{id:'controller',name:'Controller',keywords:'통합제어 제어기 제어 컨트롤러 controller control RS-232 RS-485 AMX Crestron'},{id:'etc',name:'Etc',keywords:'기타 악세서리 액세서리 etc'}]
@@ -41,6 +41,63 @@ export function catalogArt(type,h){
  const grill=(x,y,w,hh)=>mesh(x,y,w,hh)
  let s=''
  switch(p.style){
+ case 'rackDrawer': {
+  // The drawer is shown closed (installed state); the 17-inch screen opens only when extended.
+  s=bank(24,5,434,h-10)+rect(28,8,426,h-16,'#202832',2)+rect(88,11,306,h-22,'#303a45',2)
+  s+=rect(190,m-7,102,14,'#080e16',3)+rect(200,m-4,82,8,'#515f6b',2)+button(43,m-5,15,10)+LED(65,m)+label(113,m,'KVM',7)+button(422,m-5,16,10)+LED(446,m)
+  break
+ }
+ case 'rackMonitor': {
+  // Draw displays by diagonal and aspect ratio, not by stretching one panel across different U.
+  const isBmd=p.maker==='Blackmagic Design',isLilli=p.maker==='Lilliput'
+  const inches=p.u===2?5:p.u===3?(isBmd?8:7):p.u===4||p.u===5?10.4:p.u===6?15.6:p.u===7?17:19
+  const ratio=p.u===4||p.u===5?4/3:p.u>=7?5/4:isLilli&&p.u===3?16/10:16/9
+  const nominalW=inches*25.4*ratio/Math.sqrt(1+ratio*ratio),nominalH=nominalW/ratio
+  const margin=isLilli?9:7,controls=isLilli?14:0,cell=432/n
+  const scale=Math.min(1,(cell-2*margin)/nominalW,(h-12-controls)/nominalH)
+  const sw=nominalW*scale,sh=nominalH*scale
+  s=rect(22,4,438,h-8,'#101720',2)+rep(n,i=>{
+   const x=25+cell*(i+.5)-sw/2,y=(h-controls-sh)/2
+   let part=rect(x-4,y-4,sw+8,sh+8,'#070a0d',2)+rect(x,y,sw,sh,'#233d51',1)
+   // Illustrative neutral video frame: use a simple horizon and framing lines, no external imagery.
+   part+=rect(x+2,y+2,sw-4,sh*.56,'#3d6077')+rect(x+2,y+sh*.57,sw-4,sh*.43-2,'#344a55')
+   part+=line(x+sw*.1,y+sh*.12,x+sw*.9,y+sh*.12,'#7193a2',.65)+line(x+sw*.1,y+sh*.86,x+sw*.9,y+sh*.86,'#7193a2',.65)
+   if(isLilli)part+=rep(6,j=>button(x+sw/2-30+j*10,y+sh+5,7,5,j===5?'#7c9b8f':'#4b5966'))+LED(x+sw-4,y+sh+7)
+   else if(isBmd&&n===2)part+=line(x+1,y+1,x+sw-1,y+1,i?'#6bbda1':'#c56a67',2)
+   return part
+  })
+  if(p.u===4||p.u>=6){const x=436,cy=m; s+=rep(4,j=>button(x,cy-19+j*12,10,7))+LED(x+5,cy+30)}
+  break
+ }
+ case 'rackComputer': {
+  const kind=p.u
+  s=rect(23,5,436,h-10,'#252e38',3)+line(25,6,457,6,'#56616d')
+  if(kind===1){
+   s+=mesh(29,8,117,h-16)+rep(2,j=>bank(160+j*100,8,94,h-16)+rect(168+j*100,m-4,69,8,'#101419',1)+LED(245+j*100,m))+rep(2,j=>rect(366+j*19,m-4,13,8,'#090e14',1))+button(419,m-6,15,12)+LED(445,12)+LED(445,26)
+  }else if(kind===2){
+   s+=mesh(30,10,172,h-20)+bank(215,10,232,h-20)+rep(2,j=>rect(227,18+j*25,207,17,'#101821',2)+rect(236,23+j*25,171,3,'#485560')+LED(428,27+j*25))
+   s+=button(40,h-23,15,12)+rep(2,j=>rect(66+j*20,h-21,14,8,'#0b121a'))+LED(110,h-16)
+  }else if(kind===3){
+   s+=bank(29,11,204,h-22)+bank(247,11,204,h-22)+mesh(38,20,186,h-40)
+   s+=rep(3,j=>rect(258,20+j*28,183,21,'#111922',2)+rect(268,28+j*28,145,3,'#5a6571')+LED(429,30+j*28))
+   s+=button(47,h-25,20,12)+rep(2,j=>rect(80+j*23,h-24,16,9,'#0b1219'))+LED(141,h-20)
+  }else{
+   s+=bank(29,11,218,h-22)+mesh(40,22,196,h-44)+bank(261,11,190,h-22)
+   s+=rep(3,j=>rect(272,23+j*31,168,25,'#111820',2)+rect(280,34+j*31,132,4,'#596673'))
+   s+=rect(272,120,88,25,'#141d26',2)+button(48,h-26,23,15)+rep(2,j=>rect(85+j*24,h-25,17,9,'#0b111a'))+LED(147,h-19)+LED(162,h-19)
+  }
+  break
+ }
+ case 'rackComputerLCD': {
+  // Integrated 4U computer has a left-hand display and a separate keyboard drawer.
+  const sw=184,sh=sw*.75
+  s=bank(25,7,432,h-14)+rect(34,12,sw+8,sh+8,'#10161d',3)+rect(38,16,sw,sh,'#304d61',1)
+  s+=rep(5,j=>rect(46,26+j*19,sw-16,12,j%2?'#3b6672':'#466479',1)+rect(55,29+j*19,95-j*7,4,'#8abeb2',1))
+  s+=mesh(265,17,172,75)+rect(267,102,170,23,'#101820',3)+rect(277,111,135,3,'#516171')+rep(2,j=>rect(290+j*25,135,17,10,'#0b1219'))+button(415,131,19,17)+LED(394,140)
+  s+=rect(33,h-17,405,10,'#0d131a',2)+rect(194,h-16,94,7,'#4c5b67',2)
+  break
+ }
+
  case 'brandRF': {
   if(p.maker==='Sennheiser'){
    s=rep(2,j=>{const x=27+j*207;return bank(x,6,199,h-12)+screen(x+10,9,112,h-18,'CH '+(j*2+1)+' / '+(j*2+2),'#d6e6ee')+knob(x+145,m,8)+rep(2,i=>button(x+164,9+i*15,12,9)+LED(x+184,14+i*15))})+button(446,m-6,10,12)
