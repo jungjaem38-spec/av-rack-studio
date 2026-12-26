@@ -352,19 +352,20 @@ $('front').onclick=()=>mode(false);$('iso').onclick=()=>mode(true);$('fit').oncl
 $('dims').onclick=()=>{dims=!dims;$('dims').classList.toggle('on',dims);$('dims').setAttribute('aria-pressed',dims);redraw()}
 let editing=-1,worker,pic,geom,timer,busy=false,cad=false,job=0,libraryMode=false,libraryRequest=0,spaceMode=false,spaceReturnCad=false
 const cancel=()=>{job++;worker?.terminate();clearTimeout(timer);busy=false}
-let blankDraft=null
+let presetDraft=null
 const extras=equipment($,verify,toast,applyPreset)
 function applyPreset(preset){
  const ids=['ew','eh','ed','eu','start']
- if(preset.blank){
-  if(!blankDraft)blankDraft={before:Object.fromEntries(ids.map(id=>[id,$(id).value])),auto:{}}
-  $('ew').value=482.6;$('eh').value=(preset.u*44.45-2).toFixed(2);$('ed').value=2;$('eu').value=preset.u
+ if(preset.blank||preset.category==='optical'){
+  if(!presetDraft)presetDraft={before:Object.fromEntries(ids.map(id=>[id,$(id).value])),auto:{}}
+  $('ew').value=preset.w??482.6;$('eh').value=preset.h??(preset.u*44.45-2).toFixed(2)
+  $('ed').value=preset.d??2;$('eu').value=preset.u
   position()
-  blankDraft.auto=Object.fromEntries(ids.map(id=>[id,$(id).value]))
- }else if(blankDraft){
-  // When browsing away from a blank panel, restore only fields still holding its automatic values.
-  for(const id of ids)if($(id).value===blankDraft.auto[id])$(id).value=blankDraft.before[id]
-  blankDraft=null
+  presetDraft.auto=Object.fromEntries(ids.map(id=>[id,$(id).value]))
+ }else if(presetDraft){
+  // Keep any manual changes when returning to an illustration without preset dimensions.
+  for(const id of ids)if($(id).value===presetDraft.auto[id])$(id).value=presetDraft.before[id]
+  presetDraft=null
  }
  // Each explicit image selection also selects its display name; it remains editable afterwards.
  $('name').value=preset.name
@@ -399,7 +400,7 @@ function setSpaceMode(enabled){
  if(!enabled&&spaceReturnCad){spaceReturnCad=false;method(true)}else verify()
 }
 function edit(i,preferredStart,preferredU){
- editing=i;spaceMode=false;spaceReturnCad=false;libraryMode=false;blankDraft=null
+ editing=i;spaceMode=false;spaceReturnCad=false;libraryMode=false;presetDraft=null
  const e=r.items[i],device=isSpace(e)?undefined:e
  pic=device?.pic;geom=null;$('libraryStatus').textContent='';$('librarySearch').value=''
  const values={name:'',model:'',maker:'',ew:device?.w??482.6,eh:device?.h??44,ed:device?.d??Math.min(300,r.inner),eu:e?.u??preferredU??1,start:e?.start??preferredStart??(stats(r).first||1)}
@@ -516,6 +517,7 @@ $('saveLibrary').onclick=async()=>{
 function verify(){
  if(libraryMode)return false
  if(spaceMode)return !verifySpace().error
+ extras.preview(cad)
  const err=!cad&&extras.loading()?'사진을 처리하고 있습니다.':busy?'도면 처리 중입니다.':cad&&!pic?'DWG를 선택하거나 직접 입력을 이용하세요.':check(proposal())
  $('commit').disabled=!!err;$('check').style.color=err?'#b44c34':'#226a57'
  txt('check',err||('U'+val('start')+' ~ U'+(val('start')+val('eu')-1)+' · 깊이 여유 '+ +(r.inner-val('ed')).toFixed(1)+' mm'))

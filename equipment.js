@@ -3,6 +3,7 @@ import {stats,segments,isSpace,deviceCount,overallHeight} from './model.js'
 export {segments} from './model.js'
 import {frontPreview} from './view.js'
 import {categories,frontPresets,searchPresets} from './catalog.js'
+import {opticalFor} from './optical.js'
 
 const shades=[['기본','#354355'],['파랑','#2865cf'],['청록','#008477'],['초록','#3f883f'],['주황','#df7827'],['빨강','#ca4053'],['보라','#8654cd']]
 export function mark(e){
@@ -79,20 +80,27 @@ export function equipment($,verify,toast,onPreset=()=>{}){
    const button=document.createElement('button'),image=document.createElement('img'),title=document.createElement('span')
    button.type='button';button.className='presetOption';button.setAttribute('aria-label',preset.name)
    button.setAttribute('aria-pressed',!photo&&preset.type===deviceType)
-   if(!previewCache.has(preset.type))previewCache.set(preset.type,frontPreview({type:preset.type,w:482.6,u:preset.u,name:preset.type?'':'DEVICE'}))
+   if(!previewCache.has(preset.type))previewCache.set(preset.type,frontPreview({type:preset.type,w:preset.w??482.6,h:preset.h,u:preset.u,name:preset.type?'':'DEVICE'},true))
    image.src=previewCache.get(preset.type);image.alt='';image.loading='lazy'
    title.textContent=preset.name;button.append(image,title);grid.append(button);presetButtons.push([preset,button])
+   if(preset.category==='optical'){
+    const meta=document.createElement('small')
+    button.classList.add('opticalOption')
+    meta.textContent=preset.u+'U · '+(preset.ears?'랙 날개':'19인치')
+    button.append(meta)
+   }
    button.onclick=()=>{
     deviceType=preset.type;photo=null;excluded=true
     onPreset(preset);show()
    }
   }
  }
- $('presetSearch').oninput=()=>{category='all';renderPresets()}
+ $('presetSearch').oninput=()=>{if(category!=='optical')category='all';renderPresets()}
  $('presetSearch').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
  function paint(value){
   color=value;buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===0?!color:shades[i][1]===color))
   custom.value=color||shades[0][1]
+  preview(false)
  }
  shades.forEach(([label,hex],i)=>{
   const button=document.createElement('button')
@@ -125,6 +133,19 @@ export function equipment($,verify,toast,onPreset=()=>{}){
   if(!cad&&excluded)data.noPhoto=true
   return data
  }
- // Compatibility with editor lifecycle; there is no new-photo processing.
- return {values,begin,end:()=>{},remember:()=>{},loading:()=>false}
+ let lastPreview=''
+ function preview(cad){
+  const w=Number($('ew').value),h=Number($('eh').value),u=Number($('eu').value)
+  const e={type:deviceType,w,h,u,color,photo}
+  const visible=!cad&&opticalFor(e)&&w>=1&&w<=483&&h>0&&Number.isInteger(u)&&u>=1&&u<=60&&h<=u*44.45+.001
+  $('opticalMount').hidden=!visible
+  if(!visible)return
+  const key=[deviceType,w,h,u,color].join('/')
+  if(lastPreview===key)return
+  lastPreview=key
+  $('mountTitle').textContent=u+'U · '+(w<465.1?'랙 날개 장착 예시':'19인치 실장 예시')
+  $('mountImage').src=frontPreview(e)
+  $('mountInfo').textContent=(w<465.1?'본체 폭 '+w+' mm · 장착 폭 482.6 mm. 전용 키트나 선반의 규격을 확인하세요.':'제품에 맞게 치수를 수정할 수 있습니다.')+(deviceType.startsWith('opt-cvbs')?' 4채널 CVBS 예시이며 KTX-4 실측 규격은 미확인입니다.':'')
+ }
+ return {values,begin,preview,end:()=>{},remember:()=>{},loading:()=>false}
 }

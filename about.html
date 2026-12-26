@@ -5,6 +5,18 @@
 <p>도면은 브라우저에서 해석됩니다. 현재 구성은 이 브라우저에 저장되고 구성 파일에는 장비 정보와 변환한 전면 이미지가 포함됩니다. 원본 DWG는 저장되지 않습니다.</p>
 <p><b>JSON 저장</b>은 다시 편집할 수 있는 구성 파일을 만듭니다. 상단 폴더 버튼으로 열면 랙 규격, 장비 위치, 색상, 전면 이미지와 사람 설정을 복원합니다. 확대와 회전 상태는 저장하지 않습니다.</p>
 <p><b>PNG 저장</b>은 현재 보이는 미리보기만 이미지로 만듭니다. 정면 또는 3D에서 원하는 각도와 배율을 맞춘 뒤 저장하세요. 전체 비율을 담으려면 먼저 ‘전체 보기’를 누르세요.</p>
+<hr><h2 id="optical">Optical · 광 장비</h2>
+<p>장비 추가에서 Optical을 선택하면 본체 그림을 볼 수 있습니다. 그림을 누르면 장비명과 예시 치수, 사용 U가 입력됩니다. 각 제품의 단자 종류를 구별할 수 있게 그렸으며 옆면과 후면 단자를 정면에 모아 표시한 그림도 있습니다.</p>
+<p>작은 변환기는 본체를 중앙에 놓고 19인치(482.6 mm) 랙 날개를 표시합니다. 한 장비당 1U를 확보하는 예시입니다. 날개와 선반의 제공 여부, 체결 방식 및 케이블 여유는 제품에 따라 다릅니다. 실제 설치 시 전용 액세서리와 커넥터 돌출부를 포함한 깊이를 확인하고 치수를 조정하세요.</p>
+<ul>
+<li><a href="https://img-en.fs.com/file/datasheet/sliding-rack-mounted-fiber-optic-terminal-box-as-distribution-box.pdf">FS 광분배함</a>을 참고해 SC 12·24심은 1U 고정형, 48심은 2U 슬라이딩형으로 구성했습니다. 표기 높이는 랙 간격에 맞춰 44 mm와 88 mm로 조정했습니다.</li>
+<li><a href="https://resource.fs.com/mall/doc/20230113113819vatrla.pdf">FS FHU 패치패널</a>의 LC 48·96심은 각각 24·48개 듀플렉스 어댑터를 사용합니다. 1U 패널만 표시하며 뒤쪽 함체는 제외했습니다.</li>
+<li><a href="https://assets.aten.com/product/manual/ve883_um_w_2021-01-14.pdf">ATEN VE883T/R</a>의 브래킷 제외 치수와 HDMI 입력·출력부를 참고했습니다.</li>
+<li>동축 영상은 <a href="https://thorbroadcast.com/product/4-ch-video-over-fiber.html/299">Thor F-4VD</a>의 4채널 CVBS·BNC 송수신 예시입니다. KTX-4 검색 시 유사 용도로 표시하며 해당 모델의 규격과 호환성은 확인되지 않았습니다. 방송용 RF는 <a href="https://thorbroadcast.com/product/thor-fiber-optical-mini-ftth-rf-catv-cable-tv-receiver-8230.html">Thor F-RF-RX-MN-2</a>의 F형 동축 2출력입니다.</li>
+<li>12G-SDI는 AJA FiDO <a href="https://www.aja.com/index.php/products/fido-r-12g/spec-sheet.pdf">수신기</a>의 동일 신호 2출력과 <a href="https://www.aja.com/products/fido-t-12g/spec-sheet.pdf">송신기</a>의 입력·루프 출력을 참고했습니다.</li>
+<li>기가비트 변환기는 TP-Link <a href="https://static.tp-link.com/upload/product-overview/2025/202501/20250102/MC220L%28UN%295.6_Datasheet.pdf">MC220L</a>과 <a href="https://static.tp-link.com/resources/document/MC200CM_V2_Datasheet.pdf">MC210CS</a> 사양표를 참고했습니다. <a href="https://www.tp-link.com/us/business-networking/omada-accessory-rackmount-accessory/mc1400/v1/">MC1400 14슬롯 섀시</a>는 2U 한 대로 표시하며 개별 모듈은 따로 집계하지 않습니다.</li>
+<li><a href="https://mikrotik.com/product/crs317_1g_16s_rm">MikroTik CRS317</a>은 16개 SFP+ 포트와 443 mm 본체 폭을 기준으로 그렸습니다.</li>
+</ul>
 <hr><h2 id="desks">RACK DESK 규격과 배치</h2>
 <p>미리보기에서 <b>+ DESK</b>를 누르세요. 1베이는 19인치 랙 한 열입니다. 앞에서 봤을 때 왼쪽부터 1번이며 각 구역의 맨 아래가 1U입니다. 미리보기나 구역 버튼을 눌러 장비를 추가하세요. 한 장비는 같은 구역의 연속된 빈 공간에만 들어갑니다.</p>
 <ul>

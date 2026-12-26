@@ -1,6 +1,7 @@
 import {sections,rail} from './desk.js'
 import {casterLift,wheelDiameter,overallHeight} from './model.js'
 import {frontPresets,catalogArt} from './catalog.js'
+import {opticalFor,opticalArt,opticalThumbnail} from './optical.js'
 export {frontPresets} from './catalog.js'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 // EIA-310 universal spacing: 1U = 44.45 mm, 3 holes on each post.
@@ -116,11 +117,13 @@ function presetArt(type){
  else s=catalogArt(type,h)
  return {s,w,h}
 }
-export function frontFace(e,w=Math.min(482.6,e.w),h=e.u*44.45-2){
+const panelWidth=e=>opticalFor(e)?482.6:Math.min(482.6,e.w)
+export function frontFace(e,w=panelWidth(e),h=e.u*44.45-2){
  const mid=h/2,blank=!!presetMap.get(e.type)?.blank&&!e.photo&&!e.pic
  let s=box(0,0,w,h,'url(#face)',2)
  if(e.color)s+=box(0,0,w,h,e.color,2)+`<rect width="${w}" height="${h}" fill="#101a2e" opacity=".23"/>`
  if(e.photo||e.pic)s+=`<image href="${e.photo||e.pic}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`
+ else if(opticalFor(e))s=opticalArt(opticalFor(e),e,w,h)
  else if(blank){
   // A single opaque plate, independent of the rack's individual U grid.
   s=box(0,0,w,h,e.color||'#202326',2)+line(2,1,w-2,1,'#697078',.8)+line(2,h-1,w-2,h-1,'#101215',1.4)
@@ -138,13 +141,14 @@ export function frontFace(e,w=Math.min(482.6,e.w),h=e.u*44.45-2){
  const fasteners=blank&&e.u===1&&outer.length?[ [w/2-RAIL_PITCH/2,mid],[w/2+RAIL_PITCH/2,mid] ]:outer
  return s+fasteners.map(([x,y])=>`<g class="rack-fastener">${dot(x,y,4,'#0d1722')}${dot(x,y,2.7,'#8390a0')}${line(x-1.4,y,x+1.4,y,'#344151',.8)}${line(x,y-1.4,x,y+1.4,'#344151',.8)}</g>`).join('')
 }
-export function frontPreview(e){
- const w=Math.min(482.6,e.w),h=e.u*44.45-2
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs}${frontFace(e,w,h)}</svg>`
+export function frontPreview(e,thumbnail=false){
+ const p=thumbnail&&opticalFor(e)
+ const w=p?p.w:panelWidth(e),h=p?p.h:e.u*44.45-2
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs}${p?opticalThumbnail(p):frontFace(e,w,h)}</svg>`
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 function panel(e,i){
- const w=Math.min(482.6,e.w)
+ const w=panelWidth(e)
  return `<g data-index="${i}" transform="translate(${-w/2} ${-e.start*44.45-(e.u-1)*44.45+1})">${frontFace(e)}</g>`
 }
 function facade(r,scale){
